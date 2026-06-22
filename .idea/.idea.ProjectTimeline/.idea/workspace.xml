@@ -6,30 +6,27 @@
   <component name="ChangeListManager">
     <list default="true" id="43953c56-f3ba-4157-a124-62fcfedcb6f3" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/.idea.ProjectTimeline/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.ProjectTimeline/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Card System/GameplayCardItem.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Card System/GameplayCardItem.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/Effects.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/Effects/ApplyStatusEffect.cs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/Effects/ApplyStatusEffect.cs.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/Effects/CombatEffect.cs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/Effects/CombatEffect.cs.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/Effects/DamageEffect.cs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/Effects/DamageEffect.cs.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/Effects/DelayEffect.cs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/Effects/DelayEffect.cs.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/Effects/DrawCardEffect.cs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/Effects/DrawCardEffect.cs.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/Effects/HealEffect.cs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/Effects/HealEffect.cs.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/Effects/ShieldEffect.cs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/Effects/ShieldEffect.cs.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/StatusEffectIconUI.cs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/StatusEffectIconUI.cs.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/StatusEffectSO.cs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/StatusEffectSO.cs.meta" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/AI/EnemyAIController.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/AI/EnemyAIController.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Card System/Card/CardDataBlueprint.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Card System/Card/CardDataBlueprint.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Card System/Card/CardTimelinePresenter.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Card System/Card/CardTimelinePresenter.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Card System/GameplayCardViewManager.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Card System/GameplayCardViewManager.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/SO/Action.meta" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/SO/Action/All Delay.asset" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/SO/Action/All Delay.asset.meta" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/SO/Action/Damage.asset" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/SO/Action/Damage.asset.meta" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/SO/Action/Delay Attack.asset" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/SO/Action/Delay Attack.asset.meta" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/SO/Action/Shield.asset" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/SO/Action/Shield.asset.meta" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/SO/Player test/First Test Deck/Normal Attack.asset" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/SO/Player test/First Test Deck/Normal Attack.asset.meta" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/ActionNodeData.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/ActionNodeData.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/TimelineInspectorBridge.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/TimelineInspectorBridge.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/TimelineModel.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/TimelineModel.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/TimelineSlotVisualizer.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/TimelineSlotVisualizer.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/TimelineSlotUI.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/TimelineSlotUI.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/TimelineViewModel.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/ProjectAsset/Scripts/Timeline/TimelineViewModel.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Scenes/CardBattleScene.unity" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Scenes/CardBattleScene.unity" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -175,7 +172,7 @@
       <workItem from="1780027659458" duration="2243000" />
       <workItem from="1780117710169" duration="5950000" />
       <workItem from="1780285442461" duration="2515000" />
-      <workItem from="1782109520991" duration="8856000" />
+      <workItem from="1782109520991" duration="14781000" />
     </task>
     <servers />
   </component>

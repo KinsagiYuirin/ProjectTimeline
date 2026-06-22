@@ -9,6 +9,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9875bd15a7531dc409a1eac59141ccb1, type: 3}
-  m_Name: Normal Attack
-  m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.DamageEffect
+  m_Script: {fileID: 11500000, guid: 68b7175330735dd478301c9edd967685, type: 3}
+  m_Name: Combo 3
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.ComboConditionEffect
+  requiredComboCount: 3
+  valueMultiplier: 2
+  valueBonus: 0
+  extraEffects: []

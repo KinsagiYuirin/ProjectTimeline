@@ -412,14 +412,28 @@ namespace ProjectTimeline.Timeline
                 }
             }
         }
+        
+        private int GetComboIndexForPlayerSlot(int slot, HashSet<int> playerStartSlots)
+        {
+            int index = 1;
+            int checkSlot = slot - 1;
+            while (checkSlot >= 0 && playerStartSlots.Contains(checkSlot))
+            {
+                index++;
+                checkSlot--; // ขยับถอยหลังยาวๆ จนกว่าโซ่คอมโบจะขาด
+            }
+            return index;
+        }
+
+        /// <summary>
+        /// ประมวลผลลัพธ์ของห่วงโซ่คอมโบและฉีดเอฟเฟกต์พิเศษสดๆ กลางอากาศก่อนเข้าลูปสล็อตเวลา
+        /// </summary>
         private void ProcessCardCombos(List<string> logs)
         {
             if (activeSimNodes == null) return;
 
-            // Find all player actions
             var playerNodes = activeSimNodes.FindAll(n => n.node.sourceId == CharacterID.Player);
             
-            // To check adjacency easily, store player start slots
             HashSet<int> playerStartSlots = new HashSet<int>();
             foreach (var n in playerNodes)
             {
@@ -429,25 +443,30 @@ namespace ProjectTimeline.Timeline
             foreach (var wrapper in playerNodes)
             {
                 var node = wrapper.node;
-                if (node.cardType == CardType.Combo)
+                if (node.effects == null) continue;
+
+                ComboConditionEffect comboCondition = node.effects.Find(e => e is ComboConditionEffect) as ComboConditionEffect;
+
+                if (comboCondition != null)
                 {
-                    // Check if there is any player action in the preceding slot
-                    if (playerStartSlots.Contains(node.startSlot - 1))
+                    int currentComboChainIndex = GetComboIndexForPlayerSlot(node.startSlot, playerStartSlots);
+
+                    if (currentComboChainIndex >= comboCondition.requiredComboCount)
                     {
                         int oldValue = node.value;
-                        node.value = Mathf.RoundToInt(node.value * node.comboValueMultiplier) + node.comboValueBonus;
                         
-                        // Append combo effects to active effects list
-                        if (node.comboEffects != null && node.comboEffects.Count > 0)
+                        node.value = Mathf.RoundToInt(node.value * comboCondition.valueMultiplier) + comboCondition.valueBonus;
+                        
+                        if (comboCondition.extraEffects != null && comboCondition.extraEffects.Count > 0)
                         {
-                            node.effects.AddRange(node.comboEffects);
+                            node.effects.AddRange(comboCondition.extraEffects);
                         }
 
-                        logs.Add($"✨ [COMBO ACTIVATED] Combo Card '{node.id}' in Slot {node.startSlot} triggered! Value: {oldValue} -> {node.value}");
+                        logs.Add($"✨ [COMBO SUCCESS] Card '{node.id}' activated at Combo Chain position {currentComboChainIndex} (Required: {comboCondition.requiredComboCount})! Value scaled: {oldValue} -> {node.value}");
                     }
                     else
                     {
-                        logs.Add($"⚠️ [COMBO FAILED] Combo Card '{node.id}' in Slot {node.startSlot} requires a preceding card in Slot {node.startSlot - 1}.");
+                        logs.Add($"⚠️ [COMBO CONDITION UNMET] Card '{node.id}' at position {currentComboChainIndex} needs at least position {comboCondition.requiredComboCount} to unleash its inner power.");
                     }
                 }
             }

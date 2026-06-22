@@ -6,7 +6,7 @@ namespace ProjectTimeline.Timeline
 {
     /// <summary>
     /// Model representation of a timeline action segment.
-    /// Marked serializable so it can be exposed and configured directly inside the Unity Inspector.
+    /// Stripped of bloated combo parameters to maximize modularity and performance.
     /// </summary>
     [Serializable]
     public class ActionNodeData
@@ -14,26 +14,31 @@ namespace ProjectTimeline.Timeline
         public string id;
         public CharacterID sourceId;
         public CharacterID targetId;
-        public int startSlot; // Index of slot (0 to 4)
-        public int effectiveSlot; // Where the action actually executes after delays (dynamic)
-        public bool isExclusive; // True: Main Action (cannot overlap), False: Free Action (can overlap)
-        public int value; // Damage amount, Shield amount, Delay slots
+        public int startSlot; 
+        public int effectiveSlot; 
+        public bool isExclusive; 
+        public int value; 
 
         [Header("Modular Action Effects")]
         public List<CombatEffect> effects = new List<CombatEffect>();
 
-        [Header("Combo Card Settings")]
-        public CardType cardType = CardType.Normal;
-        public List<CombatEffect> comboEffects = new List<CombatEffect>();
-        public float comboValueMultiplier = 1f;
-        public int comboValueBonus = 0;
-
         [Header("Speed/Priority Settings")]
         public CardSpeed cardSpeed = CardSpeed.Normal;
 
-        /// <summary>
-        /// Derived ActionType based on custom effects for legacy compatibility.
-        /// </summary>
+        [Header("Identity Flags (Auto-Detected)")]
+        public CardType CardType
+        {
+            get
+            {
+                if (effects != null && effects.Exists(e => e is ComboConditionEffect))
+                {
+                    return CardType.Combo;
+                }
+
+                return CardType.Normal;
+            }
+        }
+
         public ActionType actionType
         {
             get
@@ -47,7 +52,7 @@ namespace ProjectTimeline.Timeline
                         if (effect is DelayEffect) return ActionType.Delay;
                     }
                 }
-                return ActionType.Attack; // Default fallback
+                return ActionType.Attack; 
             }
         }
 
@@ -59,12 +64,11 @@ namespace ProjectTimeline.Timeline
             this.sourceId = sourceId;
             this.targetId = targetId;
             this.startSlot = startSlot;
-            this.effectiveSlot = startSlot; // Default to start slot
+            this.effectiveSlot = startSlot;
             this.isExclusive = isExclusive;
             this.value = value;
             this.cardSpeed = CardSpeed.Normal;
 
-            // Automatically populate modular effects for programmatically created actions
             switch (legacyType)
             {
                 case ActionType.Attack:
@@ -80,10 +84,7 @@ namespace ProjectTimeline.Timeline
                     break;
             }
         }
-
-        /// <summary>
-        /// Deep copies the action node configuration.
-        /// </summary>
+        
         public ActionNodeData Clone()
         {
             var cloned = new ActionNodeData
@@ -95,18 +96,11 @@ namespace ProjectTimeline.Timeline
                 effectiveSlot = this.effectiveSlot,
                 isExclusive = this.isExclusive,
                 value = this.value,
-                cardType = this.cardType,
-                comboValueMultiplier = this.comboValueMultiplier,
-                comboValueBonus = this.comboValueBonus,
                 cardSpeed = this.cardSpeed
             };
             if (this.effects != null)
             {
                 cloned.effects = new List<CombatEffect>(this.effects);
-            }
-            if (this.comboEffects != null)
-            {
-                cloned.comboEffects = new List<CombatEffect>(this.comboEffects);
             }
             return cloned;
         }

@@ -73,6 +73,7 @@ namespace ProjectTimeline.Timeline
 
         // MVVM Core references
         private TimelineViewModel viewModel;
+        public TimelineViewModel ViewModel => viewModel;
 
         // Active flash coroutines per avatar to prevent overlapping conflicts
         private readonly Dictionary<SpriteRenderer, Coroutine> activeFlashes = new Dictionary<SpriteRenderer, Coroutine>();

@@ -3165,13 +3165,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.GameplayCardViewManager
   startingDeck:
-  - {fileID: 11400000, guid: 1e4c3ce10aa34084f9956f527d686653, type: 2}
-  - {fileID: 11400000, guid: 6b1fc3c754ad29e44b35d10631be27a8, type: 2}
-  - {fileID: 11400000, guid: 9964211af07604542b72520144788e18, type: 2}
-  - {fileID: 11400000, guid: 1e4c3ce10aa34084f9956f527d686653, type: 2}
-  - {fileID: 11400000, guid: 79cc5a8ab62fa8146890b6570c15b197, type: 2}
+  - {fileID: 11400000, guid: c40062929ad7e614280921f0df42ee21, type: 2}
+  - {fileID: 11400000, guid: 904d0004a650b08439ec557fb8b428f5, type: 2}
+  - {fileID: 11400000, guid: d23b2f8a474dfe343877d9f90adb3fa9, type: 2}
+  - {fileID: 11400000, guid: df95fe2faed274a41a3a249e3eb6e438, type: 2}
   maxEnergy: 3
-  startingDrawCount: 3
+  startingDrawCount: 5
   cardPrefab: {fileID: 2407349969545757044, guid: c12b9296b1600ef49aa6493076561cd2, type: 3}
   handPanel: {fileID: 489803140}
   energyText: {fileID: 425252179}

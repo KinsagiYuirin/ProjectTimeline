@@ -308,7 +308,6 @@ namespace ProjectTimeline.Timeline
             node.effectiveSlot = slot;
             node.sourceId = CharacterID.Enemy;
             node.targetId = (node.actionType == ActionType.Defend) ? CharacterID.Enemy : CharacterID.Player;
-            node.cardType = cardBlueprint.cardType; // Keep cardType synchronized!
             node.cardSpeed = cardBlueprint.cardSpeed; // Keep cardSpeed synchronized!
 
             // Push the fully prepped node into model.enemyActions

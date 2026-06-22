@@ -12,8 +12,7 @@ namespace ProjectTimeline.Timeline
         [Header("Card Metadata")]
         public string cardId;
         public string cardName;
-        public CardType cardType;
-        public CardSpeed cardSpeed;
+        
         [TextArea(2, 5)]
         public string cardDescription;
 
@@ -24,7 +23,10 @@ namespace ProjectTimeline.Timeline
         public Sprite icon;
 
         [Header("Action Configuration blueprint")]
-        [Tooltip("The combat action node that will be placed on the timeline when this card is played.")]
+        [Tooltip("Configure stats, speed, and type directly inside this node payload.")]
         public ActionNodeData actionBlueprint;
+
+        public CardType cardType => actionBlueprint != null ? actionBlueprint.CardType : CardType.Normal;
+        public CardSpeed cardSpeed => actionBlueprint != null ? actionBlueprint.cardSpeed : CardSpeed.Normal;
     }
 }

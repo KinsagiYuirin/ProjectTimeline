@@ -31,7 +31,7 @@ namespace ProjectTimeline.Timeline
 #endif
             }
         }
-
+        
         /// <summary>
         /// Triggered by Unity's EventSystem when an object is dropped on this slot UI component.
         /// </summary>
