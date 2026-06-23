@@ -33,8 +33,9 @@ namespace ProjectTimeline.Timeline
 
         public CardCollectionModel Collection => collection;
         public CardTimelinePresenter Presenter => presenter;
+        public TimelineModel TimelineModel => timelineBridge != null && timelineBridge.ViewModel != null ? timelineBridge.ViewModel.Model : null;
 
-        private void Start()
+        private void Awake()
         {
             InitializeMVP();
         }
@@ -140,6 +141,17 @@ namespace ProjectTimeline.Timeline
         }
 
         /// <summary>
+        /// Handles resetting card visual cost states when drag cancels or finishes outside slots.
+        /// </summary>
+        public void HandleCancelDrag(GameplayCardItem cardItem)
+        {
+            if (cardItem != null)
+            {
+                cardItem.ResetCostDisplay();
+            }
+        }
+
+        /// <summary>
         /// คำสั่งปล่อยเมาส์ดรอปการ์ดลงช่องสล็อต พร้อมระบบสแกนตรวจสอบคอมโบลดค่าร่าย Real-time
         /// </summary>
         public bool PlayCardToSlot(GameplayCardItem cardItem, int slot)
@@ -160,13 +172,17 @@ namespace ProjectTimeline.Timeline
                     {
                         cardBlueprint = cardItem.CardInstance.blueprint,
                         startSlot = slot,
-                        runtimeInstanceId = playedAction.id
+                        runtimeInstanceId = cardItem.CardInstance.instanceId
                     });
                 }
 
                 timelineBridge.SyncAndRunSimulation();
-                presenter.SyncEnergyState(timelineBridge.initialTimelineActions);
+                presenter.SyncEnergyState(timelineVM.Model);
                 Destroy(cardItem.gameObject);
+            }
+            else
+            {
+                cardItem.ResetCostDisplay();
             }
 
             return success;
@@ -195,7 +211,7 @@ namespace ProjectTimeline.Timeline
             timelineBridge.initialTimelineActions.RemoveAll(a => a.runtimeInstanceId == cardInstanceId);
 
             timelineBridge.SyncAndRunSimulation();
-            presenter.SyncEnergyState(timelineBridge.initialTimelineActions);
+            presenter.SyncEnergyState(timelineVM.Model);
 
             Debug.Log($"[GameplayCardViewManager] Card '{cardInstanceId}' successfully recalled to hand via ViewModel.");
         }

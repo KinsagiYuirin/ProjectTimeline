@@ -7,7 +7,7 @@ namespace ProjectTimeline.Timeline
     /// Component attached to visual timeline slots to detect card drop inputs.
     /// Implements IDropHandler to process dragged card drop events at runtime.
     /// </summary>
-    public class TimelineSlotUI : MonoBehaviour, IDropHandler
+    public class TimelineSlotUI : MonoBehaviour, IDropHandler, IPointerEnterHandler, IPointerExitHandler
     {
         [Header("Slot Configuration")]
         [Range(0, 4)]
@@ -54,6 +54,47 @@ namespace ProjectTimeline.Timeline
                     // Play failed (e.g. not enough energy). Snap the card back to the hand.
                     draggedCard.ReturnToHand();
                 }
+            }
+        }
+
+        /// <summary>
+        /// Triggered when the drag pointer enters this slot's bounds.
+        /// Calculates the dynamic combo discounted cost and updates the card UI preview.
+        /// </summary>
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            if (eventData == null || eventData.pointerDrag == null) return;
+
+            GameplayCardItem draggedCard = eventData.pointerDrag.GetComponent<GameplayCardItem>();
+            if (draggedCard != null && draggedCard.IsDragging && viewManager != null)
+            {
+                var presenter = viewManager.Presenter;
+                var timeline = viewManager.TimelineModel;
+
+                if (presenter != null && timeline != null && draggedCard.CardInstance != null && draggedCard.CardInstance.blueprint != null)
+                {
+                    int netCost = presenter.CalculateBlueprintRuntimeCost(
+                        draggedCard.CardInstance.blueprint, 
+                        slotIndex, 
+                        timeline.playerActions
+                    );
+                    draggedCard.UpdateCostDisplay(netCost);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Triggered when the drag pointer exits this slot's bounds.
+        /// Resets the card UI preview back to its default state.
+        /// </summary>
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            if (eventData == null || eventData.pointerDrag == null) return;
+
+            GameplayCardItem draggedCard = eventData.pointerDrag.GetComponent<GameplayCardItem>();
+            if (draggedCard != null)
+            {
+                draggedCard.ResetCostDisplay();
             }
         }
     }

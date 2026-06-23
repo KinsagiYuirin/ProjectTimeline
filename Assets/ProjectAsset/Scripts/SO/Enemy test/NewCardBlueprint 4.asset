@@ -12,23 +12,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a838f6b64a5e1f42ad22fe5a31be941, type: 3}
   m_Name: NewCardBlueprint 4
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.CardDataBlueprint
-  cardId: 2
+  cardId: 103
   cardName: Attack
-  cardType: 0
   cardDescription: Attack 20 Damage
   energyCost: 0
   icon: {fileID: 6292415348255532922, guid: 60f4612c448a1664b90ac7134e391ae0, type: 3}
+  isRetain: 0
   actionBlueprint:
-    id: 5
+    id: 
     sourceId: 1
     targetId: 0
     startSlot: 1
     effectiveSlot: 1
     isExclusive: 1
     value: 20
+    energyCost: 0
     effects:
     - {fileID: 11400000, guid: 900ba86ac4bc92142bf5ca47ae0211f0, type: 2}
-    cardType: 0
-    comboEffects: []
-    comboValueMultiplier: 1
-    comboValueBonus: 0
+    cardSpeed: 0

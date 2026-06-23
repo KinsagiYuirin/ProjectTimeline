@@ -15,4 +15,5 @@ MonoBehaviour:
   requiredComboCount: 0
   valueMultiplier: 0
   valueBonus: 0
+  energyCostDiscount: 0
   extraEffects: []

@@ -47,42 +47,149 @@ namespace ProjectTimeline.Timeline
         public void DiscardHand()
         {
             if (Collection == null) return;
-            Collection.DiscardHand();
+            List<RuntimeCardInstance> cardsToDiscard = new List<RuntimeCardInstance>();
+
+            foreach (var card in Collection.Hand)
+            {
+                if (!card.blueprint.isRetain)
+                {
+                    cardsToDiscard.Add(card);
+                }
+            }
+
+            foreach (var card in cardsToDiscard)
+            {
+                Collection.MoveToDiscard(card);
+            }
+
             OnHandChanged?.Invoke(new List<RuntimeCardInstance>(Collection.Hand));
         }
 
-        /// <summary>
-        /// 🔥 ฟังก์ชันทองคำ: คำนวณค่าร่ายสุทธิของการ์ด ณ ช่องสล็อตนั้นๆ โดยอ้างอิงจากสายคอมโบที่วางเรียงอยู่ก่อนหน้าแบบ Real-time
-        /// </summary>
-        public int CalculateCardRuntimeCost(CardDataBlueprint blueprint, int targetSlot, List<TimelineActionSetup> currentBoardActions)
+        private CardDataBlueprint FindBlueprintForAction(string actionId)
         {
-            int runtimeCost = blueprint.energyCost;
+            if (Collection == null) return null;
 
-            // ค้นหาเงื่อนไขคอมโบที่แนบอยู่ในการ์ดใบนี้
-            ComboConditionEffect comboCondition = blueprint.actionBlueprint.effects.Find(e => e is ComboConditionEffect) as ComboConditionEffect;
+            foreach (var card in Collection.Hand)
+            {
+                if (card.instanceId == actionId) return card.blueprint;
+            }
+
+            foreach (var card in Collection.DiscardPile)
+            {
+                if (card.instanceId == actionId) return card.blueprint;
+            }
+
+            foreach (var card in Collection.Deck)
+            {
+                if (card.instanceId == actionId) return card.blueprint;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// คำนวณราคาสุทธิของบลูพริ้นต์การ์ด ณ ช่องสล็อตนั้นๆ โดยเช็กย้อนหลังหา ComboConditionEffect
+        /// หากจำนวนห่วงโซ่การ์ดของผู้เล่นที่วางติดกันก่อนหน้าถึงเกณฑ์ (requiredComboCount) ให้หักลดค่าร่ายตามค่า energyCostDiscount (ขั้นต่ำคือ 0)
+        /// </summary>
+        public int CalculateBlueprintRuntimeCost(CardDataBlueprint blueprint, int targetSlot, List<ActionNodeData> playerActions)
+        {
+            if (blueprint == null) return 0;
+            int baseCost = blueprint.energyCost;
+            int runtimeCost = baseCost;
+
+            ComboConditionEffect comboCondition = null;
+            if (blueprint.actionBlueprint != null && blueprint.actionBlueprint.effects != null)
+            {
+                comboCondition = blueprint.actionBlueprint.effects.Find(e => e is ComboConditionEffect) as ComboConditionEffect;
+            }
+
             if (comboCondition != null)
             {
                 int comboIndex = 1;
                 int checkSlot = targetSlot - 1;
 
-                // สร้างชุดข้อมูลพิกัดช่องสล็อตของผู้เล่นที่มีการ์ดวางจองพื้นที่ไว้แล้ว
-                HashSet<int> occupiedSlots = new HashSet<int>();
-                foreach (var act in currentBoardActions)
+                while (checkSlot >= 0)
                 {
-                    occupiedSlots.Add(act.startSlot);
+                    bool hasAction = false;
+                    foreach (var act in playerActions)
+                    {
+                        if (act.startSlot == checkSlot)
+                        {
+                            hasAction = true;
+                            break;
+                        }
+                    }
+                    if (hasAction)
+                    {
+                        comboIndex++;
+                        checkSlot--;
+                    }
+                    else
+                    {
+                        break;
+                    }
                 }
 
-                // สแกนถอยหลังเพื่อนับสายคอมโบต่อเนื่อง
-                while (checkSlot >= 0 && occupiedSlots.Contains(checkSlot))
-                {
-                    comboIndex++;
-                    checkSlot--;
-                }
-
-                // หากตำแหน่งรำไพ่ ณ ช่องสล็อตนี้ บรรลุเงื่อนไขคอมโบ ให้ทำการหักลดค่าร่ายทันที!
                 if (comboIndex >= comboCondition.requiredComboCount)
                 {
-                    runtimeCost = UnityEngine.Mathf.Max(0, runtimeCost - comboCondition.energyCostDiscount);
+                    runtimeCost = UnityEngine.Mathf.Max(0, baseCost - comboCondition.energyCostDiscount);
+                }
+            }
+
+            return runtimeCost;
+        }
+
+        /// <summary>
+        /// คำนวณราคาสุทธิของแอ็กชัน ณ ช่องสล็อตนั้นๆ โดยเช็กย้อนหลังหา ComboConditionEffect
+        /// หากจำนวนห่วงโซ่การ์ดของผู้เล่นที่วางติดกันก่อนหน้าถึงเกณฑ์ (requiredComboCount) ให้หักลดค่าร่ายตามค่า energyCostDiscount (ขั้นต่ำคือ 0)
+        /// </summary>
+        public int CalculateActionRuntimeCost(ActionNodeData action, int targetSlot, List<ActionNodeData> playerActions)
+        {
+            if (action == null) return 0;
+            int baseCost = action.energyCost;
+            CardDataBlueprint blueprint = FindBlueprintForAction(action.id);
+            if (blueprint != null)
+            {
+                baseCost = blueprint.energyCost;
+            }
+            int runtimeCost = baseCost;
+
+            ComboConditionEffect comboCondition = action.effects.Find(e => e is ComboConditionEffect) as ComboConditionEffect;
+            if (comboCondition == null && blueprint != null && blueprint.actionBlueprint != null)
+            {
+                comboCondition = blueprint.actionBlueprint.effects.Find(e => e is ComboConditionEffect) as ComboConditionEffect;
+            }
+
+            if (comboCondition != null)
+            {
+                int comboIndex = 1;
+                int checkSlot = targetSlot - 1;
+
+                while (checkSlot >= 0)
+                {
+                    bool hasAction = false;
+                    foreach (var act in playerActions)
+                    {
+                        if (act.startSlot == checkSlot)
+                        {
+                            hasAction = true;
+                            break;
+                        }
+                    }
+                    if (hasAction)
+                    {
+                        comboIndex++;
+                        checkSlot--;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+
+                if (comboIndex >= comboCondition.requiredComboCount)
+                {
+                    runtimeCost = UnityEngine.Mathf.Max(0, baseCost - comboCondition.energyCostDiscount);
                 }
             }
 
@@ -109,7 +216,7 @@ namespace ProjectTimeline.Timeline
             if (!cardInHand) return false;
 
             // 🎯 จุดปรับปรุงที่ 1: ตรวจเช็กพลังงานขั้นต่ำอิงจากราคาสุทธิที่หักส่วนลดคอมโบแล้ว (ทำให้การ์ดร่ายแพงๆ วางลงช่องได้แม้พลังงานจริงจะเหลือน้อย!)
-            int calculatedCost = CalculateCardRuntimeCost(card.blueprint, targetSlot, currentBoardActions);
+            int calculatedCost = CalculateBlueprintRuntimeCost(card.blueprint, targetSlot, timeline.playerActions);
             if (CurrentEnergy < calculatedCost)
             {
                 UnityEngine.Debug.LogWarning($"[Presenter] พลังงานไม่พอรำการ์ดใบนี้! (ราคาคอมโบสุทธิ: {calculatedCost}, พลังงานปัจจุบัน: {CurrentEnergy})");
@@ -182,22 +289,26 @@ namespace ProjectTimeline.Timeline
         /// <summary>
         /// 🎯 ระบบซิงค์พลังงานอัจฉริยะ: วิ่งเรียงสล็อตจาก 0 ไป 4 เพื่อคำนวณราคาสุทธิของการ์ดจริงบนบอร์ดซ้ำอีกรอบ ป้องกันตัวบลิดจ์ทำข้อมูลหล่นหาย!
         /// </summary>
-        public void SyncEnergyState(List<TimelineActionSetup> initialActions)
+        public void SyncEnergyState(TimelineModel timeline)
         {
-            // 1. เรียงลำดับการวางการ์ดจากซ้ายไปขวา (สล็อต 0 ไป 4) เพื่อให้การนับห่วงโซ่คอมโบแม่นยำตามลำดับเวลา
-            List<TimelineActionSetup> sortedActions = new List<TimelineActionSetup>(initialActions);
+            if (timeline == null) return;
+
+            // 1. คัดลอก timeline.playerActions มาเรียงลำดับจากสล็อต 0 ไป 4
+            List<ActionNodeData> sortedActions = new List<ActionNodeData>(timeline.playerActions);
             sortedActions.Sort((a, b) => a.startSlot.CompareTo(b.startSlot));
 
             int totalCostSpent = 0;
-            List<TimelineActionSetup> simulatedPlaced = new List<TimelineActionSetup>();
+            List<ActionNodeData> simulatedPlaced = new List<ActionNodeData>();
 
-            // 2. วิ่งจำลองลูปวางไพ่ทีละใบกลางอากาศเพื่อสรุปยอดค่าร่ายสุทธิหลังหักลบส่วนลดทั้งหมด
-            foreach (var actionSetup in sortedActions)
+            // 2. วิ่งลูปคำนวณราคาสุทธิของแต่ละใบย้อนหลังเพื่อสรุปยอดพลังงานรวมคงเหลือสุทธิ
+            foreach (var action in sortedActions)
             {
-                int costForThisCard = CalculateCardRuntimeCost(actionSetup.cardBlueprint, actionSetup.startSlot, simulatedPlaced);
-                totalCostSpent += costForThisCard;
+                int costForThisAction = CalculateActionRuntimeCost(action, action.startSlot, simulatedPlaced);
+                totalCostSpent += costForThisAction;
+
+                action.energyCost = costForThisAction; // อัปเดตราคาจ่ายจริงฝังติดโหนดไว้
                 
-                simulatedPlaced.Add(actionSetup); // แอดเข้ากล่องจำลองเพื่อส่งต่อเป็นวัตถุดิบคอมโบให้ใบถัดไป
+                simulatedPlaced.Add(action); // แอดเข้ากล่องจำลองเพื่อส่งต่อเป็นวัตถุดิบคอมโบให้ใบถัดไป
             }
     
             // 3. ปรับยอดพลังงานคงเหลือสุทธิ

@@ -3167,7 +3167,7 @@ MonoBehaviour:
   startingDeck:
   - {fileID: 11400000, guid: c40062929ad7e614280921f0df42ee21, type: 2}
   - {fileID: 11400000, guid: 904d0004a650b08439ec557fb8b428f5, type: 2}
-  - {fileID: 11400000, guid: d23b2f8a474dfe343877d9f90adb3fa9, type: 2}
+  - {fileID: 11400000, guid: 735afcf5bdad26a4f867e05d30a19a19, type: 2}
   - {fileID: 11400000, guid: df95fe2faed274a41a3a249e3eb6e438, type: 2}
   maxEnergy: 3
   startingDrawCount: 5

@@ -78,7 +78,7 @@ namespace ProjectTimeline.Timeline
         // Execution history for UI/Console output
         public List<string> simulationLog = new List<string>();
         
-        public int totalPlayerEnergyRefund = 0;
+
 
         private class SimulatedNode
         {
@@ -108,7 +108,6 @@ namespace ProjectTimeline.Timeline
 
             // 1. Wipe simulated characters and restore to turn-start baseline clones
             simulatedCharacters.Clear();
-            totalPlayerEnergyRefund = 0;
             foreach (var kvp in baselineCharacters)
             {
                 simulatedCharacters[kvp.Key] = kvp.Value.Clone();
@@ -463,14 +462,6 @@ namespace ProjectTimeline.Timeline
                         if (comboCondition.extraEffects != null && comboCondition.extraEffects.Count > 0)
                         {
                             node.effects.AddRange(comboCondition.extraEffects);
-                            
-                            foreach (var effect in comboCondition.extraEffects)
-                            {
-                                if (effect is EnergyRefundEffect refundEff)
-                                {
-                                    totalPlayerEnergyRefund += refundEff.refundAmount;
-                                }
-                            }
                         }
 
                         logs.Add($"✨ [COMBO SUCCESS] Card '{node.id}' activated at Combo Chain position {currentComboChainIndex} (Required: {comboCondition.requiredComboCount})! Value scaled: {oldValue} -> {node.value}");

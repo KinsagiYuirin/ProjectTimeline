@@ -17,13 +17,16 @@ MonoBehaviour:
   cardDescription: Add 20 Armor
   energyCost: 1
   icon: {fileID: 7178926463091282321, guid: 069ec23099623e24ab1dc4a75b8e187a, type: 3}
+  isRetain: 0
   actionBlueprint:
-    id: 2
+    id: 
     sourceId: 0
     targetId: 0
     startSlot: 1
     effectiveSlot: 1
     isExclusive: 1
     value: 20
+    energyCost: 0
     effects:
     - {fileID: 11400000, guid: 900ba86ac4bc92142bf5ca47ae0211f0, type: 2}
+    cardSpeed: 0

@@ -160,15 +160,22 @@ namespace ProjectTimeline.Timeline
             // Wire the Play button if it is assigned but has no persistent listener yet
             if (playButton != null)
             {
-                playButton.onClick.AddListener(StartTimelinePlay);
+                playButton.onClick.AddListener(StartTimelinePlay); //
             }
 
             // Make sure we open in the Planning phase with UI fully enabled
-            SetPhase(TurnPhase.Planning);
+            SetPhase(TurnPhase.Planning); //[cite: 8]
             
             if (enemyAI != null)
             {
-                enemyAI.CalculateNextTurnActions();
+                enemyAI.CalculateNextTurnActions(); //[cite: 8]
+            }
+
+            // 🎯 จุดที่ 1: ผูกสลักดักฟังการเปลี่ยนแปลงพลังงานจาก Presenter แบบเรียลไทม์
+            if (cardViewManager != null && cardViewManager.Presenter != null)
+            {
+                cardViewManager.Presenter.OnEnergyChanged += UpdatePlayButtonState;
+                UpdatePlayButtonState(cardViewManager.Presenter.CurrentEnergy, cardViewManager.Presenter.MaxEnergy);
             }
         }
 
@@ -176,10 +183,28 @@ namespace ProjectTimeline.Timeline
         {
             if (playButton != null)
             {
-                playButton.onClick.RemoveListener(StartTimelinePlay);
+                playButton.onClick.RemoveListener(StartTimelinePlay); //[cite: 8]
+            }
+
+            // 🎯 จุดที่ 2: ปลดสลักเพื่อป้องกันปัญหา Memory Leak ตามมาตรฐานโปรดักชันอย่างเคร่งครัด
+            if (cardViewManager != null && cardViewManager.Presenter != null)
+            {
+                cardViewManager.Presenter.OnEnergyChanged -= UpdatePlayButtonState;
             }
         }
 
+        /// <summary>
+        /// ดักฟังระบบพลังงานเพื่อทำการเปิด-ปิดปุ่มกดเล่นแบบเรียลไทม์ ป้องกันปัญหาหนี้พลังงานติดลบ
+        /// </summary>
+        private void UpdatePlayButtonState(int currentEnergy, int maxEnergy)
+        {
+            // ตรวจสอบกฎ: ปุ่มจะกดได้ก็ต่อเมื่ออยู่ในเฟสวางแผน และพลังงานต้องไม่ติดลบเท่านั้น!
+            if (CurrentPhase == TurnPhase.Planning && playButton != null)
+            {
+                playButton.interactable = (currentEnergy >= 0);
+            }
+        }
+        
         // ─────────────────────────────────────────────────────────────────────
         //  Public API – Execution Phase Entry Point
         // ─────────────────────────────────────────────────────────────────────
@@ -394,26 +419,34 @@ namespace ProjectTimeline.Timeline
         // ─────────────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Transitions to a new <see cref="TurnPhase"/> and updates UI lock state accordingly.
+        /// Transitions to a new <see cref="TurnPhase"/> and updates UI lock state accordingly.[cite: 8]
         /// </summary>
         private void SetPhase(TurnPhase phase)
         {
-            CurrentPhase = phase;
+            CurrentPhase = phase; //[cite: 8]
 
-            bool isPlanning = phase == TurnPhase.Planning;
+            bool isPlanning = phase == TurnPhase.Planning; //[cite: 8]
 
-            // Lock / unlock the Play button
+            // Lock / unlock the Play button[cite: 8]
             if (playButton != null)
             {
-                playButton.interactable = isPlanning;
+                // 🎯 จุดที่ 4: ปรับปรุงลอจิกจังหวะสลับเฟสกลับมา Planning ต้องเช็กพลังงานรันไทม์ด้วยเสมอ
+                if (isPlanning && cardViewManager != null && cardViewManager.Presenter != null)
+                {
+                    playButton.interactable = (cardViewManager.Presenter.CurrentEnergy >= 0);
+                }
+                else
+                {
+                    playButton.interactable = isPlanning; // หากไม่ใช่เฟสวางแผน ให้ปิดปุ่มถาวรชั่วคราว[cite: 8]
+                }
             }
 
-            // Lock / unlock the entire planning CanvasGroup (cards, hand area, etc.)
+            // Lock / unlock the entire planning CanvasGroup (cards, hand area, etc.)[cite: 8]
             if (planningUiGroup != null)
             {
-                planningUiGroup.interactable    = isPlanning;
-                planningUiGroup.blocksRaycasts  = isPlanning;
-                planningUiGroup.alpha           = isPlanning ? 1f : 0.5f; // dim while locked
+                planningUiGroup.interactable    = isPlanning; //[cite: 8]
+                planningUiGroup.blocksRaycasts  = isPlanning; //[cite: 8]
+                planningUiGroup.alpha           = isPlanning ? 1f : 0.5f; // dim while locked[cite: 8]
             }
         }
 

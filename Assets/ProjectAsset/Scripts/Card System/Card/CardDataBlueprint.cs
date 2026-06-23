@@ -21,6 +21,10 @@ namespace ProjectTimeline.Timeline
 
         [Header("Visual Elements")]
         public Sprite icon;
+        
+        [Header("Retain Mechanics")]
+        [Tooltip("หากติ๊กถูก การ์ดใบนี้จะไม่โดนทิ้งลงสุสานเมื่อจบเทิร์น และจะอยู่บนมือต่อในเทิร์นหน้า")]
+        public bool isRetain = false;
 
         [Header("Action Configuration blueprint")]
         [Tooltip("Configure stats, speed, and type directly inside this node payload.")]

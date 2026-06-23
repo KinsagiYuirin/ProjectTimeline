@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 68b7175330735dd478301c9edd967685, type: 3}
   m_Name: Combo 3
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.ComboConditionEffect
-  requiredComboCount: 3
+  requiredComboCount: 4
   valueMultiplier: 2
   valueBonus: 0
+  energyCostDiscount: 2
   extraEffects: []

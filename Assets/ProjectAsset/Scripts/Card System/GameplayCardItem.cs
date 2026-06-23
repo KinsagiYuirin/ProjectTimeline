@@ -30,6 +30,8 @@ namespace ProjectTimeline.Timeline
         private CanvasGroup canvasGroup;
         private RectTransform rectTransform;
         private Canvas mainCanvas;
+        private GameplayCardViewManager viewManager;
+        private Color originalCostColor;
 
         private void Awake()
         {
@@ -43,6 +45,23 @@ namespace ProjectTimeline.Timeline
 
             originalScale = transform.localScale;
             mainCanvas = GetComponentInParent<Canvas>();
+
+            if (costText != null)
+            {
+                originalCostColor = costText.color;
+            }
+        }
+
+        private void Start()
+        {
+            if (viewManager == null)
+            {
+#if UNITY_2023_1_OR_NEWER || UNITY_6000_0_OR_NEWER
+                viewManager = FindFirstObjectByType<GameplayCardViewManager>();
+#else
+                viewManager = FindObjectOfType<GameplayCardViewManager>();
+#endif
+            }
         }
 
         public void Setup(RuntimeCardInstance instance)
@@ -115,6 +134,15 @@ namespace ProjectTimeline.Timeline
             }
 
             ForceResetVisuals();
+
+            if (viewManager != null)
+            {
+                viewManager.HandleCancelDrag(this);
+            }
+            else
+            {
+                ResetCostDisplay();
+            }
 
             if ((mainCanvas != null && transform.parent == mainCanvas.transform) || transform.parent != originalParent)
             {
@@ -191,6 +219,35 @@ namespace ProjectTimeline.Timeline
                     }
                 }
             }
+        }
+
+        #endregion
+
+        #region Cost Preview UI Methods
+
+        public void UpdateCostDisplay(int currentCost)
+        {
+            if (CardInstance == null || CardInstance.blueprint == null) return;
+            if (costText == null) return;
+
+            costText.text = currentCost.ToString();
+            if (currentCost < CardInstance.blueprint.energyCost)
+            {
+                costText.color = Color.green;
+            }
+            else
+            {
+                costText.color = originalCostColor;
+            }
+        }
+
+        public void ResetCostDisplay()
+        {
+            if (CardInstance == null || CardInstance.blueprint == null) return;
+            if (costText == null) return;
+
+            costText.text = CardInstance.blueprint.energyCost.ToString();
+            costText.color = originalCostColor;
         }
 
         #endregion

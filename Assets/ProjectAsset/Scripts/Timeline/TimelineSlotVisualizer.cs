@@ -5,7 +5,7 @@ namespace ProjectTimeline.Timeline
 {
     /// <summary>
     /// Visual component attached to each of the 5 visual timeline slots.
-    /// Dynamically instantiates PlayedCardIconPrefab UI elements to represent scheduled actions.
+    /// อัปเกรดระบบจัดสรรข้อมูลหน้าจอแบบดึงตรงจากแหล่งอ้างอิง ป้องกันบั๊กชื่อการ์ดกลืนกันเอง
     /// </summary>
     public class TimelineSlotVisualizer : MonoBehaviour
     {
@@ -15,57 +15,34 @@ namespace ProjectTimeline.Timeline
         public int slotIndex;
 
         [Header("Prefab & Spawning Config")]
-        [SerializeField] 
-        [Tooltip("Prefab representing a Played Card or telegraph icon.")]
-        private GameObject playedCardIconPrefab;
-
-        [SerializeField] 
-        [Tooltip("Upper row container transform where Main Actions (isExclusive == true) are spawned.")]
-        private Transform mainActionContainer;
-
-        [SerializeField]
-        [Tooltip("Lower row container transform where Free Actions (isExclusive == false) are spawned.")]
-        private Transform freeActionContainer;
+        [SerializeField] private GameObject playedCardIconPrefab;
+        [SerializeField] private Transform mainActionContainer;
+        [SerializeField] private Transform freeActionContainer;
 
         private void Awake()
         {
-            if (mainActionContainer == null)
-            {
-                mainActionContainer = transform;
-            }
-            if (freeActionContainer == null)
-            {
-                freeActionContainer = transform;
-            }
+            if (mainActionContainer == null) mainActionContainer = transform;
+            if (freeActionContainer == null) freeActionContainer = transform;
         }
 
-        /// <summary>
-        /// Clears all child game objects from the target container transform safely.
-        /// </summary>
         private void ClearContainer(Transform container)
         {
             if (container == null) return;
             List<Transform> childrenToDestroy = new List<Transform>();
             foreach (Transform child in container)
             {
-                if (child != null)
-                {
-                    childrenToDestroy.Add(child);
-                }
+                if (child != null) childrenToDestroy.Add(child);
             }
             foreach (var child in childrenToDestroy)
             {
-                if (Application.isPlaying)
-                {
-                    Destroy(child.gameObject);
-                }
-                else
-                {
-                    DestroyImmediate(child.gameObject);
-                }
+                if (Application.isPlaying) Destroy(child.gameObject);
+                else DestroyImmediate(child.gameObject);
             }
         }
         
+        /// <summary>
+        /// รีเฟรชหน้าจอแสดงผลสล็อตเวลา ดึงชื่อและรูปไอคอนตรงจากต้นฉบับ ไม่ซ้ำซ้อน ไม่เดาสุ่ม
+        /// </summary>
         public void RefreshSlot(List<ActionNodeData> actions, List<TimelineActionSetup> inspectorSetups = null)
         {
             ClearContainer(mainActionContainer);
@@ -73,7 +50,9 @@ namespace ProjectTimeline.Timeline
 
             if (playedCardIconPrefab == null || actions == null) return;
 
-            foreach (var action in actions)
+            List<ActionNodeData> slotActions = actions.FindAll(a => a.effectiveSlot == slotIndex);
+
+            foreach (var action in slotActions)
             {
                 if (action == null) continue;
 
@@ -88,28 +67,20 @@ namespace ProjectTimeline.Timeline
 
                 if (inspectorSetups != null)
                 {
-                    foreach (var setup in inspectorSetups)
+                    var setup = inspectorSetups.Find(s => s != null && s.runtimeInstanceId == action.id);
+                    if (setup != null && setup.cardBlueprint != null)
                     {
-                        if (setup != null && setup.cardBlueprint != null)
-                        {
-                            bool isMatch = setup.runtimeInstanceId == action.id ||
-                                           setup.cardBlueprint.actionBlueprint.id == action.id ||
-                                           action.id.Contains(setup.cardBlueprint.cardId);
-
-                            if (isMatch)
-                            {
-                                displayName = setup.cardBlueprint.cardName;
-                                displayIcon = setup.cardBlueprint.icon;
-                                foundInfo = true;
-                                break;
-                            }
-                        }
+                        displayName = setup.cardBlueprint.cardName;
+                        displayIcon = setup.cardBlueprint.icon;
+                        foundInfo = true;
                     }
                 }
 
                 if (!foundInfo)
                 {
-                    displayName = action.sourceId == CharacterID.Player ? $"Player {action.actionType}" : $"Enemy {action.actionType} ({action.value})";
+                    displayName = action.sourceId == CharacterID.Player 
+                        ? $"Player {action.actionType}" 
+                        : $"Enemy {action.actionType} ({action.value})";
                 }
 
                 bool playerOwned = action.sourceId == CharacterID.Player;

@@ -12,13 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a838f6b64a5e1f42ad22fe5a31be941, type: 3}
   m_Name: Second Combo
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.CardDataBlueprint
-  cardId: 1
+  cardId: 13
   cardName: Second Combo
-  cardDescription: 'Attack
+  cardDescription: 'Second Combo
 
-    Combo'
-  energyCost: 0
+
+    Combo x 1.5'
+  energyCost: 2
   icon: {fileID: 0}
+  isRetain: 0
   actionBlueprint:
     id: 
     sourceId: 0
@@ -26,7 +28,8 @@ MonoBehaviour:
     startSlot: 0
     effectiveSlot: 0
     isExclusive: 1
-    value: 5
+    value: 3
+    energyCost: 0
     effects:
     - {fileID: 11400000, guid: 900ba86ac4bc92142bf5ca47ae0211f0, type: 2}
     - {fileID: 11400000, guid: fb618c064df3e40448773573df8e63c9, type: 2}
