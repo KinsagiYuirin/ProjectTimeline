@@ -24,6 +24,10 @@ namespace ProjectTimeline.Timeline
         [Tooltip("หย่อนเอฟเฟกต์สเปเชียลที่ต้องการแถมลงในนี้ได้เลยค่ะ! เช่น ลาก DelayEffect หรือวัตถุแช่แข็งมาใส่ไว้")]
         public List<CombatEffect> extraEffects = new List<CombatEffect>();
 
+        [Header("Energy Cost Discount")]
+        [Tooltip("จำนวนแต้มพลังงานที่จะลดราคาให้ (เช่น การ์ดปกติร่าย 2 หากตั้งค่าวัดตรงนี้เป็น 2 คอสจะลดเหลือ 0 ทันทีเมื่อเงื่อนไขผ่าน!)")]
+        public int energyCostDiscount = 1;
+        
         public override EffectPhase Phase => EffectPhase.Utility;
 
         public override void Execute(CharacterID source, CharacterID target, int baseValue, TimelineModel model, int slot, ActionNodeData action, List<string> logs)

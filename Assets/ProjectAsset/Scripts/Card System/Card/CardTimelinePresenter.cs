@@ -5,7 +5,7 @@ namespace ProjectTimeline.Timeline
 {
     /// <summary>
     /// Pure C# Presenter acting as the broker between the Card Collection and the Timeline Model.
-    /// Manages AP/Energy resources and handles the mechanics of placing cards onto the timeline.
+    /// อัปเกรดระบบ Dynamic Cost Discount คำนวณราคาสุทธิตามจริงจากห่วงโซ่การ์ดบนกระดาน
     /// </summary>
     public class CardTimelinePresenter
     {
@@ -14,9 +14,8 @@ namespace ProjectTimeline.Timeline
         public int MaxEnergy { get; private set; }
         public int CurrentEnergy { get; private set; }
 
-        // Events triggered to notify visual views
         public event Action<List<RuntimeCardInstance>> OnHandChanged;
-        public event Action<int, int> OnEnergyChanged; // Current, Max
+        public event Action<int, int> OnEnergyChanged; 
 
         public CardTimelinePresenter() { }
 
@@ -25,9 +24,6 @@ namespace ProjectTimeline.Timeline
             Configure(collection, maxEnergy);
         }
 
-        /// <summary>
-        /// Configures the presenter with its dependencies.
-        /// </summary>
         public void Configure(CardCollectionModel collection, int maxEnergy)
         {
             this.Collection = collection ?? throw new ArgumentNullException(nameof(collection));
@@ -35,49 +31,71 @@ namespace ProjectTimeline.Timeline
             this.CurrentEnergy = maxEnergy;
         }
 
-        /// <summary>
-        /// Resets the current energy back to its maximum value (usually called at turn start).
-        /// </summary>
         public void ResetEnergy()
         {
             CurrentEnergy = MaxEnergy;
             OnEnergyChanged?.Invoke(CurrentEnergy, MaxEnergy);
         }
 
-        /// <summary>
-        /// Commands the collection model to draw cards and triggers view refresh events.
-        /// </summary>
         public void DrawCards(int amount)
         {
             if (Collection == null) return;
-
             Collection.DrawCards(amount);
             OnHandChanged?.Invoke(new List<RuntimeCardInstance>(Collection.Hand));
         }
 
-        /// <summary>
-        /// Discards the entire hand and notifies the views.
-        /// </summary>
         public void DiscardHand()
         {
             if (Collection == null) return;
-
             Collection.DiscardHand();
             OnHandChanged?.Invoke(new List<RuntimeCardInstance>(Collection.Hand));
         }
 
         /// <summary>
-        /// Validates play conditions and executes the card placement onto the timeline model.
+        /// 🔥 ฟังก์ชันทองคำ: คำนวณค่าร่ายสุทธิของการ์ด ณ ช่องสล็อตนั้นๆ โดยอ้างอิงจากสายคอมโบที่วางเรียงอยู่ก่อนหน้าแบบ Real-time
         /// </summary>
-        /// <param name="card">The card instance to play.</param>
-        /// <param name="targetSlot">The slot index (0 to 4).</param>
-        /// <param name="timeline">The active simulation model.</param>
-        /// <returns>True if the card was successfully played; otherwise, false.</returns>
-        public bool TryPlayCardToTimeline(RuntimeCardInstance card, int targetSlot, TimelineModel timeline)
+        public int CalculateCardRuntimeCost(CardDataBlueprint blueprint, int targetSlot, List<TimelineActionSetup> currentBoardActions)
+        {
+            int runtimeCost = blueprint.energyCost;
+
+            // ค้นหาเงื่อนไขคอมโบที่แนบอยู่ในการ์ดใบนี้
+            ComboConditionEffect comboCondition = blueprint.actionBlueprint.effects.Find(e => e is ComboConditionEffect) as ComboConditionEffect;
+            if (comboCondition != null)
+            {
+                int comboIndex = 1;
+                int checkSlot = targetSlot - 1;
+
+                // สร้างชุดข้อมูลพิกัดช่องสล็อตของผู้เล่นที่มีการ์ดวางจองพื้นที่ไว้แล้ว
+                HashSet<int> occupiedSlots = new HashSet<int>();
+                foreach (var act in currentBoardActions)
+                {
+                    occupiedSlots.Add(act.startSlot);
+                }
+
+                // สแกนถอยหลังเพื่อนับสายคอมโบต่อเนื่อง
+                while (checkSlot >= 0 && occupiedSlots.Contains(checkSlot))
+                {
+                    comboIndex++;
+                    checkSlot--;
+                }
+
+                // หากตำแหน่งรำไพ่ ณ ช่องสล็อตนี้ บรรลุเงื่อนไขคอมโบ ให้ทำการหักลดค่าร่ายทันที!
+                if (comboIndex >= comboCondition.requiredComboCount)
+                {
+                    runtimeCost = UnityEngine.Mathf.Max(0, runtimeCost - comboCondition.energyCostDiscount);
+                }
+            }
+
+            return runtimeCost;
+        }
+
+        /// <summary>
+        /// ปรับปรุงระบบเล่นการ์ดลงไทม์ไลน์โดยใช้ด่านตรวจวัดพลังงานอิงจากราคาสุทธิหลังหักส่วนลดคอมโบ
+        /// </summary>
+        public bool TryPlayCardToTimeline(RuntimeCardInstance card, int targetSlot, TimelineModel timeline, List<TimelineActionSetup> currentBoardActions)
         {
             if (card == null || timeline == null) return false;
 
-            // 1. Validate that the card exists in the player's hand
             bool cardInHand = false;
             foreach (var handCard in Collection.Hand)
             {
@@ -88,99 +106,58 @@ namespace ProjectTimeline.Timeline
                 }
             }
 
-            if (!cardInHand)
+            if (!cardInHand) return false;
+
+            // 🎯 จุดปรับปรุงที่ 1: ตรวจเช็กพลังงานขั้นต่ำอิงจากราคาสุทธิที่หักส่วนลดคอมโบแล้ว (ทำให้การ์ดร่ายแพงๆ วางลงช่องได้แม้พลังงานจริงจะเหลือน้อย!)
+            int calculatedCost = CalculateCardRuntimeCost(card.blueprint, targetSlot, currentBoardActions);
+            if (CurrentEnergy < calculatedCost)
             {
-                UnityEngine.Debug.LogWarning($"[Presenter] Cannot play '{card.blueprint.cardName}'; it is not in the player's Hand.");
+                UnityEngine.Debug.LogWarning($"[Presenter] พลังงานไม่พอรำการ์ดใบนี้! (ราคาคอมโบสุทธิ: {calculatedCost}, พลังงานปัจจุบัน: {CurrentEnergy})");
                 return false;
             }
 
-            // 2. Validate energy cost
-            if (CurrentEnergy < card.blueprint.energyCost)
-            {
-                UnityEngine.Debug.LogWarning($"[Presenter] Not enough Energy to play '{card.blueprint.cardName}' (Cost: {card.blueprint.energyCost}, Available: {CurrentEnergy}).");
-                return false;
-            }
+            if (targetSlot < 0 || targetSlot >= TimelineModel.TIMELINE_SLOTS) return false;
 
-            // 3. Validate target slot boundary
-            if (targetSlot < 0 || targetSlot >= TimelineModel.TIMELINE_SLOTS)
-            {
-                UnityEngine.Debug.LogWarning($"[Presenter] Invalid target slot {targetSlot}. Must be 0 to {TimelineModel.TIMELINE_SLOTS - 1}.");
-                return false;
-            }
-
-            // 3.5 Slot Occupancy and Exclusivity Validation
             bool playingIsExclusive = card.blueprint.actionBlueprint.isExclusive;
-
             if (playingIsExclusive)
             {
-                // Main Action validation: Cannot occupy slot if there's already an exclusive action
                 foreach (var existingAction in timeline.playerActions)
                 {
-                    if (existingAction.startSlot == targetSlot && existingAction.isExclusive)
-                    {
-                        UnityEngine.Debug.LogWarning($"[Presenter] Cannot play card; Slot {targetSlot} is already occupied.");
-                        return false;
-                    }
+                    if (existingAction.startSlot == targetSlot && existingAction.isExclusive) return false;
                 }
             }
             else
             {
-                // Free Action validation: Count existing free actions in this slot
                 int existingFreeActionsCount = 0;
                 foreach (var existingAction in timeline.playerActions)
                 {
-                    if (existingAction.startSlot == targetSlot && !existingAction.isExclusive)
-                    {
-                        existingFreeActionsCount++;
-                    }
+                    if (existingAction.startSlot == targetSlot && !existingAction.isExclusive) existingFreeActionsCount++;
                 }
-
-                if (existingFreeActionsCount >= 1)
-                {
-                    UnityEngine.Debug.LogWarning($"[Presenter] Slot {targetSlot} already contains a Free Action. Maximum 1 Free Action allowed per slot.");
-                    return false;
-                }
+                if (existingFreeActionsCount >= 1) return false;
             }
 
-            // 4. Spend energy resource
-            CurrentEnergy -= card.blueprint.energyCost;
-            OnEnergyChanged?.Invoke(CurrentEnergy, MaxEnergy);
-
-            // 5. Convert card blueprint payload to real action node and inject into the model
+            // แปลงร่างบลูพริ้นต์ลงบอร์ด
             ActionNodeData timelineAction = card.blueprint.actionBlueprint.Clone();
-            timelineAction.id = card.instanceId; // Bind action node to card instance unique ID
+            timelineAction.id = card.instanceId; 
             timelineAction.startSlot = targetSlot;
             timelineAction.effectiveSlot = targetSlot;
-            timelineAction.isExclusive = playingIsExclusive; // Retain blueprint's exclusivity status
-            timelineAction.sourceId = CharacterID.Player; // Player card action
+            timelineAction.isExclusive = playingIsExclusive; 
+            timelineAction.sourceId = CharacterID.Player; 
+            timelineAction.energyCost = calculatedCost; // บันทึกราคาจ่ายจริงฝังติดโหนดไว้
 
             timeline.playerActions.Add(timelineAction);
-
-            // 6. Move card from hand to discard pile
             Collection.MoveToDiscard(card);
             OnHandChanged?.Invoke(new List<RuntimeCardInstance>(Collection.Hand));
 
-            // 7. Force instant recalculation of timeline preview up to the end
             timeline.SimulateUpTo(TimelineModel.TIMELINE_SLOTS - 1);
-
-            UnityEngine.Debug.Log($"[Presenter] Successfully played '{card.blueprint.cardName}' at Slot {targetSlot}. Energy remaining: {CurrentEnergy}.");
+            
             return true;
         }
 
-        /// <summary>
-        /// Recalls a previously played card back from the timeline into the player's hand.
-        /// Refunds its energy cost, removes its action node from the model, and
-        /// fires the appropriate view-update events.
-        /// </summary>
-        /// <param name="cardInstanceId">The unique runtime instance ID of the card to recall.</param>
-        /// <param name="timeline">The active simulation model to remove the action node from.</param>
-        /// <returns>True if the card was found and successfully recalled; otherwise false.</returns>
         public bool TryRecallCardFromTimeline(string cardInstanceId, TimelineModel timeline)
         {
-            if (string.IsNullOrEmpty(cardInstanceId) || timeline == null || Collection == null)
-                return false;
+            if (string.IsNullOrEmpty(cardInstanceId) || timeline == null || Collection == null) return false;
 
-            // 1. Locate the card in the discard pile (played cards always live here)
             RuntimeCardInstance card = null;
             foreach (var c in Collection.DiscardPile)
             {
@@ -191,29 +168,41 @@ namespace ProjectTimeline.Timeline
                 }
             }
 
-            if (card == null)
-            {
-                UnityEngine.Debug.LogWarning($"[Presenter] TryRecallCardFromTimeline: card '{cardInstanceId}' not found in DiscardPile.");
-                return false;
-            }
+            if (card == null) return false;
 
-            // 2. Refund energy – clamp to MaxEnergy so we never exceed the cap
-            int refund = card.blueprint.energyCost;
-            CurrentEnergy = UnityEngine.Mathf.Min(CurrentEnergy + refund, MaxEnergy);
-            OnEnergyChanged?.Invoke(CurrentEnergy, MaxEnergy);
-
-            // 3. Move card from discard pile back into the hand
             Collection.MoveToHand(card);
             OnHandChanged?.Invoke(new List<RuntimeCardInstance>(Collection.Hand));
 
-            // 4. Remove the corresponding action node from the timeline
             timeline.playerActions.RemoveAll(a => a.id == cardInstanceId);
-
-            // 5. Recalculate the simulation preview so all visuals stay consistent
             timeline.SimulateUpTo(TimelineModel.TIMELINE_SLOTS - 1);
-
-            UnityEngine.Debug.Log($"[Presenter] Recalled '{card.blueprint.cardName}' (id: {cardInstanceId}). Energy refunded: +{refund} → {CurrentEnergy}/{MaxEnergy}.");
+            
             return true;
+        }
+        
+        /// <summary>
+        /// 🎯 ระบบซิงค์พลังงานอัจฉริยะ: วิ่งเรียงสล็อตจาก 0 ไป 4 เพื่อคำนวณราคาสุทธิของการ์ดจริงบนบอร์ดซ้ำอีกรอบ ป้องกันตัวบลิดจ์ทำข้อมูลหล่นหาย!
+        /// </summary>
+        public void SyncEnergyState(List<TimelineActionSetup> initialActions)
+        {
+            // 1. เรียงลำดับการวางการ์ดจากซ้ายไปขวา (สล็อต 0 ไป 4) เพื่อให้การนับห่วงโซ่คอมโบแม่นยำตามลำดับเวลา
+            List<TimelineActionSetup> sortedActions = new List<TimelineActionSetup>(initialActions);
+            sortedActions.Sort((a, b) => a.startSlot.CompareTo(b.startSlot));
+
+            int totalCostSpent = 0;
+            List<TimelineActionSetup> simulatedPlaced = new List<TimelineActionSetup>();
+
+            // 2. วิ่งจำลองลูปวางไพ่ทีละใบกลางอากาศเพื่อสรุปยอดค่าร่ายสุทธิหลังหักลบส่วนลดทั้งหมด
+            foreach (var actionSetup in sortedActions)
+            {
+                int costForThisCard = CalculateCardRuntimeCost(actionSetup.cardBlueprint, actionSetup.startSlot, simulatedPlaced);
+                totalCostSpent += costForThisCard;
+                
+                simulatedPlaced.Add(actionSetup); // แอดเข้ากล่องจำลองเพื่อส่งต่อเป็นวัตถุดิบคอมโบให้ใบถัดไป
+            }
+    
+            // 3. ปรับยอดพลังงานคงเหลือสุทธิ
+            CurrentEnergy = MaxEnergy - totalCostSpent;
+            OnEnergyChanged?.Invoke(CurrentEnergy, MaxEnergy);
         }
     }
 }

@@ -148,15 +148,7 @@ namespace ProjectTimeline.Timeline
 
             TimelineViewModel timelineVM = timelineBridge.ViewModel;
 
-            int comboIndex = timelineVM.CalculateComboIndexForSlot(slot, timelineBridge.initialTimelineActions);
-            
-            if (comboIndex >= 3 && cardItem.CardInstance.blueprint.cardType == CardType.Combo)
-            {
-                cardItem.CardInstance.blueprint.energyCost = 0; // รำฟรี 0 หน่วยทันทีสะใจ Streamer!
-                Debug.Log($"✨ [Combo Discount Active!] การ์ดใบนี้ถูกเล่นเป็นลำดับที่ {comboIndex} ของห่วงโซ่คอมโบ ค่าร่ายจึงลดเหลือ 0 พลังงาน!");
-            }
-
-            bool success = presenter.TryPlayCardToTimeline(cardItem.CardInstance, slot, timelineVM.Model);
+            bool success = presenter.TryPlayCardToTimeline(cardItem.CardInstance, slot, timelineVM.Model, timelineBridge.initialTimelineActions);
             if (success)
             {
                 cardItem.IsPlayed = true;
@@ -173,6 +165,7 @@ namespace ProjectTimeline.Timeline
                 }
 
                 timelineBridge.SyncAndRunSimulation();
+                presenter.SyncEnergyState(timelineBridge.initialTimelineActions);
                 Destroy(cardItem.gameObject);
             }
 
@@ -202,6 +195,7 @@ namespace ProjectTimeline.Timeline
             timelineBridge.initialTimelineActions.RemoveAll(a => a.runtimeInstanceId == cardInstanceId);
 
             timelineBridge.SyncAndRunSimulation();
+            presenter.SyncEnergyState(timelineBridge.initialTimelineActions);
 
             Debug.Log($"[GameplayCardViewManager] Card '{cardInstanceId}' successfully recalled to hand via ViewModel.");
         }

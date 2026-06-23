@@ -17,7 +17,8 @@ namespace ProjectTimeline.Timeline
         public int startSlot; 
         public int effectiveSlot; 
         public bool isExclusive; 
-        public int value; 
+        public int value;
+        public int energyCost;
 
         [Header("Modular Action Effects")]
         public List<CombatEffect> effects = new List<CombatEffect>();
@@ -96,6 +97,7 @@ namespace ProjectTimeline.Timeline
                 effectiveSlot = this.effectiveSlot,
                 isExclusive = this.isExclusive,
                 value = this.value,
+                energyCost = this.energyCost,
                 cardSpeed = this.cardSpeed
             };
             if (this.effects != null)
