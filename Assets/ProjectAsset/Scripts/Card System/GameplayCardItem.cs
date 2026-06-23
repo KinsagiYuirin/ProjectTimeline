@@ -133,7 +133,14 @@ namespace ProjectTimeline.Timeline
                 canvasGroup.alpha = 1f;
             }
 
-            ForceResetVisuals();
+            if ((mainCanvas != null && transform.parent == mainCanvas.transform) || transform.parent != originalParent)
+            {
+                ReturnToHand();
+            }
+            else
+            {
+                ForceResetVisuals();
+            }
 
             if (viewManager != null)
             {
@@ -154,8 +161,17 @@ namespace ProjectTimeline.Timeline
         {
             if (originalParent != null)
             {
+                transform.DOKill();
+                if (rectTransform != null) rectTransform.DOKill();
+
                 transform.SetParent(originalParent, false);
                 transform.SetSiblingIndex(originalSiblingIndex);
+
+                transform.localScale = originalScale;
+                if (rectTransform != null)
+                {
+                    rectTransform.anchoredPosition = new Vector2(rectTransform.anchoredPosition.x, 0f);
+                }
 
                 var layoutManager = originalParent.GetComponent<HandCardLayoutManager>();
                 if (layoutManager != null)
