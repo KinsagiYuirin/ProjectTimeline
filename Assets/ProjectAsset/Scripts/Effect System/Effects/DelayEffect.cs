@@ -10,6 +10,7 @@ namespace ProjectTimeline.Timeline
     /// Targeted: shifts only the target's actions in the current slot by 1 (filtered by mode).
     /// </summary>
     [Serializable]
+    [HideInSubclassMenu("Shelved: Delay is removed from the game for now. Code kept so it can return.")]
     public class DelayEffect : CombatEffect
     {
         public override EffectPhase Phase => EffectPhase.Delay;

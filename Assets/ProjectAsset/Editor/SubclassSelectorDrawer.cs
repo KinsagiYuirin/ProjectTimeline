@@ -55,6 +55,7 @@ namespace ProjectTimeline.EditorTools
 
             var types = TypeCache.GetTypesDerivedFrom(baseType)
                 .Where(t => !t.IsAbstract && !t.IsGenericType
+                            && !t.IsDefined(typeof(HideInSubclassMenuAttribute), false)
                             && !typeof(UnityEngine.Object).IsAssignableFrom(t)
                             && t.GetConstructor(Type.EmptyTypes) != null)
                 .OrderBy(t => t.Name);
