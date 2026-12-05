@@ -34,14 +34,15 @@ MonoBehaviour:
       target:
         rid: 3941630564665917455
       value: 2
-      scaleWithCombo: 1
-    hasCombo: 1
-    combo:
-      requiredComboCount: 0
+      scaleWithRules: 1
+    rules:
+    - condition:
+        rid: 3941630564665917555
       valueMultiplier: 0
       valueBonus: 0
       energyCostDiscount: 0
       extraEffects: []
+      stopIfMet: 0
       designNote: Intentional drawback (x0) for this play style - WIP, not designed
         further yet.
     cardSpeed: -1
@@ -54,3 +55,7 @@ MonoBehaviour:
     - rid: 3941630564665917455
       type: {class: OpponentTarget, ns: ProjectTimeline.Timeline, asm: ProjectTimeline.Runtime}
       data: 
+    - rid: 3941630564665917555
+      type: {class: ComboCountCondition, ns: ProjectTimeline.Timeline, asm: ProjectTimeline.Runtime}
+      data:
+        requiredComboCount: 0

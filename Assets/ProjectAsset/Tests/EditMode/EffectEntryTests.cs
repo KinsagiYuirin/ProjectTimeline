@@ -6,7 +6,7 @@ namespace ProjectTimeline.Tests
 {
     /// <summary>
     /// Rules decided for the per-entry effect model:
-    /// each entry has its own value + target; combo scales only entries marked scaleWithCombo;
+    /// each entry has its own value + target; combo scales only entries marked scaleWithRules;
     /// combo chain position is computed in one place (ComboChain) for both simulation and cost.
     /// </summary>
     public class EffectEntryTests : TestFixtureBase
@@ -43,8 +43,8 @@ namespace ProjectTimeline.Tests
             var model = MakeModel();
             AddAction(model, MakeAttack(CharacterID.Player, 0, 1));
             var comboCard = MakeAction(CharacterID.Player, 1,
-                Entry(new DamageEffect(), 4, scaleWithCombo: true),
-                Entry(new ShieldEffect(), 3, self: true, scaleWithCombo: false));
+                Entry(new DamageEffect(), 4, scaleWithRules: true),
+                Entry(new ShieldEffect(), 3, self: true, scaleWithRules: false));
             SetCombo(comboCard, 2, 2f, 0);
             AddAction(model, comboCard);
 

@@ -31,15 +31,8 @@ MonoBehaviour:
       target:
         rid: 3941630564665917449
       value: 10
-      scaleWithCombo: 1
-    hasCombo: 0
-    combo:
-      requiredComboCount: 3
-      valueMultiplier: 1
-      valueBonus: 0
-      energyCostDiscount: 0
-      extraEffects: []
-      designNote: 
+      scaleWithRules: 1
+    rules: []
     cardSpeed: 0
   references:
     version: 2

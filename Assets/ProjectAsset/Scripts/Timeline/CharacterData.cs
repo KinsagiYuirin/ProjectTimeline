@@ -53,14 +53,18 @@ namespace ProjectTimeline.Timeline
             if (amount <= 0) return;
 
             // Vulnerable status check (applies +50% damage multiplier to direct hits)
-            if (isDirectHit && statusEffects != null)
-            {
-                var vul = statusEffects.Find(s => s.effectType == StatusEffectType.Vulnerable);
-                if (vul != null && vul.duration > 0)
-                {
-                    amount = (int)Math.Round(amount * 1.5);
-                }
-            }
+            if (isDirectHit) amount = DamageRules.ApplyIncoming(this, amount);
+
+            TakeFinalDamage(amount);
+        }
+
+        /// <summary>
+        /// Applies already-modified damage (no Weak/Vulnerable): shield first, then HP.
+        /// Used after Clash, where modifiers were applied before offsetting.
+        /// </summary>
+        public void TakeFinalDamage(int amount)
+        {
+            if (amount <= 0) return;
 
             if (shield > 0)
             {

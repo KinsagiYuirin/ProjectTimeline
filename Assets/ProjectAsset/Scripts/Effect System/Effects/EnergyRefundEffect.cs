@@ -4,7 +4,8 @@ using System.Collections.Generic;
 namespace ProjectTimeline.Timeline
 {
     /// <summary>
-    /// WIP: refunds the entry's value as energy. Currently only logs — energy refund is not implemented yet.
+    /// Gives the entry's value as bonus energy at the start of the Player's next turn
+    /// (cards resolve after planning, so the energy can only be spent next turn). May exceed max energy.
     /// </summary>
     [Serializable]
     public class EnergyRefundEffect : CombatEffect
@@ -21,7 +22,11 @@ namespace ProjectTimeline.Timeline
             List<string> logs
         )
         {
-            logs.Add($"     * [Energy Refund] {node.id} gives back {value} energy (not implemented yet)");
+            // Only the Player has an energy pool
+            if (targetId != CharacterID.Player || value <= 0) return;
+
+            model.bonusEnergyNextTurn += value;
+            logs.Add($"  -> [ENERGY REFUND] Player gains {value} bonus energy next turn.");
         }
     }
 }

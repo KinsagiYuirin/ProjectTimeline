@@ -313,8 +313,15 @@ namespace ProjectTimeline.Timeline
             Debug.Log($"[TurnManager] 📸 Final states captured before playhead reset " +
                       $"({finalTurnStates.Count} combatants).");
 
+            // Next-turn rewards are recomputed by every simulation, so capture the full-turn values too
+            int finalBonusDraw = model.bonusDrawNextTurn;
+            int finalBonusEnergy = model.bonusEnergyNextTurn;
+
             // Animate the slider back to 0 – safe now because the snapshot is already taken
             yield return SmoothResetPlayheadRoutine();
+
+            model.bonusDrawNextTurn = finalBonusDraw;
+            model.bonusEnergyNextTurn = finalBonusEnergy;
 
             // Pass the pre-reset snapshot so CommitCurrentTurn persists the real results
             CommitCurrentTurn(finalTurnStates);
@@ -533,6 +540,11 @@ namespace ProjectTimeline.Timeline
             // B. Card Pile & Resource Reset
             presenter.DiscardHand();
             presenter.ResetEnergy();
+            if (model.bonusEnergyNextTurn > 0)
+            {
+                presenter.GrantBonusEnergy(model.bonusEnergyNextTurn);
+                model.bonusEnergyNextTurn = 0;
+            }
             int drawCount = cardViewManager.startingDrawCount;
             if (model.bonusDrawNextTurn > 0)
             {
