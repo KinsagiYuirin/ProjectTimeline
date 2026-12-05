@@ -24,7 +24,7 @@ namespace ProjectTimeline.Tests
             AddAction(model, MakeAttack(CharacterID.Player, 1, 6));
             var comboCard = MakeAction(CharacterID.Player, 2,
                 Entry(new DamageEffect(), 4),
-                Entry(new ShieldEffect(), 2, self: true, scaleWithCombo: false));
+                Entry(new ShieldEffect(), 2, self: true, scaleWithRules: false));
             SetCombo(comboCard, 2, 2f, 1, 1, Entry(new ShieldEffect(), 3, self: true));
             AddAction(model, comboCard);
 

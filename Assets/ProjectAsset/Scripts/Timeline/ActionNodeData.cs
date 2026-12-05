@@ -21,14 +21,32 @@ namespace ProjectTimeline.Timeline
         [Header("Effects")]
         public List<EffectEntry> effects = new List<EffectEntry>();
 
-        [Header("Combo")]
-        public bool hasCombo;
-        public ComboRule combo = new ComboRule();
+        [Header("Rules (When condition -> scale / discount / extra effects)")]
+        public List<ConditionalRule> rules = new List<ConditionalRule>();
 
         [Header("Speed/Priority Settings")]
         public CardSpeed cardSpeed = CardSpeed.Normal;
 
-        public CardType CardType => hasCombo && combo != null ? CardType.Combo : CardType.Normal;
+        /// <summary>Runtime only: damage values were already Weak/Vulnerable-modified (set by Clash).</summary>
+        [NonSerialized] public bool damageIsFinal;
+
+        public CardType CardType
+        {
+            get
+            {
+                if (rules != null)
+                {
+                    foreach (var r in rules)
+                    {
+                        if (r?.condition is ComboCountCondition) return CardType.Combo;
+                    }
+                }
+                return CardType.Normal;
+            }
+        }
+
+        /// <summary>True when a delay pushed this action past the last slot (it will not execute).</summary>
+        public bool IsCancelled => effectiveSlot >= TimelineModel.TIMELINE_SLOTS;
 
         /// <summary>Category of the action, from the first Damage/Shield/Delay entry (defaults to Attack).</summary>
         public ActionType actionType
@@ -93,8 +111,7 @@ namespace ProjectTimeline.Timeline
                 effectiveSlot = this.effectiveSlot,
                 isExclusive = this.isExclusive,
                 energyCost = this.energyCost,
-                hasCombo = this.hasCombo,
-                combo = this.combo, // read-only config, shared
+                rules = this.rules, // read-only config, shared
                 cardSpeed = this.cardSpeed
             };
 

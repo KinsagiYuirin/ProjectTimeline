@@ -36,14 +36,15 @@ MonoBehaviour:
       target:
         rid: 3941630564665917443
       value: 6
-      scaleWithCombo: 1
-    hasCombo: 1
-    combo:
-      requiredComboCount: 4
+      scaleWithRules: 1
+    rules:
+    - condition:
+        rid: 3941630564665917543
       valueMultiplier: 2
       valueBonus: 0
       energyCostDiscount: 2
       extraEffects: []
+      stopIfMet: 0
       designNote: 
     cardSpeed: 0
   references:
@@ -55,3 +56,7 @@ MonoBehaviour:
     - rid: 3941630564665917443
       type: {class: OpponentTarget, ns: ProjectTimeline.Timeline, asm: ProjectTimeline.Runtime}
       data: 
+    - rid: 3941630564665917543
+      type: {class: ComboCountCondition, ns: ProjectTimeline.Timeline, asm: ProjectTimeline.Runtime}
+      data:
+        requiredComboCount: 4

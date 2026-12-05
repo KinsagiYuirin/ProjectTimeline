@@ -14,6 +14,9 @@ namespace ProjectTimeline.Timeline
         public int MaxEnergy { get; private set; }
         public int CurrentEnergy { get; private set; }
 
+        /// <summary>Extra energy for this turn only (e.g. from Energy Refund last turn). Cleared by ResetEnergy.</summary>
+        public int BonusEnergy { get; private set; }
+
         public event Action<List<RuntimeCardInstance>> OnHandChanged;
         public event Action<int, int> OnEnergyChanged; 
 
@@ -33,7 +36,17 @@ namespace ProjectTimeline.Timeline
 
         public void ResetEnergy()
         {
+            BonusEnergy = 0;
             CurrentEnergy = MaxEnergy;
+            OnEnergyChanged?.Invoke(CurrentEnergy, MaxEnergy);
+        }
+
+        /// <summary>Adds energy on top of the current turn's pool (may exceed MaxEnergy).</summary>
+        public void GrantBonusEnergy(int amount)
+        {
+            if (amount <= 0) return;
+            BonusEnergy += amount;
+            CurrentEnergy += amount;
             OnEnergyChanged?.Invoke(CurrentEnergy, MaxEnergy);
         }
 
@@ -89,7 +102,7 @@ namespace ProjectTimeline.Timeline
 
         /// <summary>
         /// Net cost of a card blueprint placed at targetSlot: base cost minus the combo discount
-        /// when the card's ComboRule is met at that chain position (never below 0).
+        /// of every card rule met at that chain position (never below 0).
         /// </summary>
         public int CalculateBlueprintRuntimeCost(CardDataBlueprint blueprint, int targetSlot, List<ActionNodeData> playerActions)
         {
@@ -108,16 +121,26 @@ namespace ProjectTimeline.Timeline
             CardDataBlueprint blueprint = FindBlueprintForAction(action.id);
             if (blueprint != null) baseCost = blueprint.energyCost;
 
-            ActionNodeData comboSource = action.hasCombo ? action : blueprint?.actionBlueprint;
-            return ApplyComboDiscount(baseCost, comboSource, targetSlot, playerActions);
+            ActionNodeData rulesSource = (action.rules != null && action.rules.Count > 0) ? action : blueprint?.actionBlueprint;
+            return ApplyComboDiscount(baseCost, rulesSource, targetSlot, playerActions);
         }
 
         private static int ApplyComboDiscount(int baseCost, ActionNodeData node, int targetSlot, List<ActionNodeData> playerActions)
         {
-            if (node == null || !node.hasCombo || node.combo == null) return baseCost;
+            if (node == null || node.rules == null || node.rules.Count == 0) return baseCost;
 
-            int chainIndex = ComboChain.GetIndex(targetSlot, playerActions);
-            return node.combo.IsMet(chainIndex) ? node.combo.ApplyCostDiscount(baseCost) : baseCost;
+            var ctx = new ConditionContext
+            {
+                comboChainIndex = ComboChain.GetIndex(targetSlot, playerActions),
+                sourceId = node.sourceId,
+                model = null
+            };
+            var met = new List<ConditionalRule>();
+            ConditionalRule.CollectMet(node.rules, ctx, met);
+
+            int cost = baseCost;
+            foreach (var rule in met) cost = rule.ApplyCostDiscount(cost);
+            return cost;
         }
 
         /// <summary>
@@ -236,7 +259,7 @@ namespace ProjectTimeline.Timeline
             }
     
             // 3. ปรับยอดพลังงานคงเหลือสุทธิ
-            CurrentEnergy = MaxEnergy - totalCostSpent;
+            CurrentEnergy = MaxEnergy + BonusEnergy - totalCostSpent;
             OnEnergyChanged?.Invoke(CurrentEnergy, MaxEnergy);
         }
     }

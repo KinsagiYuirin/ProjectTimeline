@@ -35,9 +35,9 @@ namespace ProjectTimeline.Tests
             return new CharacterData(id.ToString(), id.ToString(), hp, hp, shield);
         }
 
-        protected static EffectEntry Entry(CombatEffect effect, int value, bool self = false, bool scaleWithCombo = true)
+        protected static EffectEntry Entry(CombatEffect effect, int value, bool self = false, bool scaleWithRules = true)
         {
-            return new EffectEntry(effect, self ? (TargetRule)new SelfTarget() : new OpponentTarget(), value, scaleWithCombo);
+            return new EffectEntry(effect, self ? (TargetRule)new SelfTarget() : new OpponentTarget(), value, scaleWithRules);
         }
 
         private int actionCounter;
@@ -67,17 +67,25 @@ namespace ProjectTimeline.Tests
         protected ActionNodeData MakeDelay(CharacterID source, int slot, int slots)
             => MakeAction(source, slot, Entry(new DelayEffect { isTargetedDelay = false }, slots));
 
-        protected static void SetCombo(ActionNodeData action, int requiredCount, float multiplier, int bonus, int costDiscount = 0, params EffectEntry[] extraEffects)
+        /// <summary>Adds a combo rule (appends, so calling twice creates tiers).</summary>
+        protected static ConditionalRule SetCombo(ActionNodeData action, int requiredCount, float multiplier, int bonus, int costDiscount = 0, params EffectEntry[] extraEffects)
         {
-            action.hasCombo = true;
-            action.combo = new ComboRule
+            var rule = new ConditionalRule
             {
-                requiredComboCount = requiredCount,
+                condition = new ComboCountCondition { requiredComboCount = requiredCount },
                 valueMultiplier = multiplier,
                 valueBonus = bonus,
                 energyCostDiscount = costDiscount,
                 extraEffects = new List<EffectEntry>(extraEffects)
             };
+            if (action.rules == null) action.rules = new List<ConditionalRule>();
+            action.rules.Add(rule);
+            return rule;
+        }
+
+        protected static void AddStatus(TimelineModel model, CharacterID id, StatusEffectType type, int duration = 5)
+        {
+            model.baselineCharacters[id].ApplyStatus(type, duration, 1);
         }
 
         protected static TimelineModel MakeModel(int playerHp = 50, int enemyHp = 50)

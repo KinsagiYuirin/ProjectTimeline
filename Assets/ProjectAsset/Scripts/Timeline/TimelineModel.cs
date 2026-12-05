@@ -59,8 +59,10 @@ namespace ProjectTimeline.Timeline
     {
         public const int TIMELINE_SLOTS = 5;
 
-        // Tracks bonus card draws scheduled for the next turn commit
+        // Rewards scheduled for the next turn. Recomputed from scratch on every SimulateUpTo,
+        // so they always reflect the slots simulated so far (never accumulate across previews).
         public int bonusDrawNextTurn = 0;
+        public int bonusEnergyNextTurn = 0;
 
         // Baseline (start-of-turn) snapshot of combatants
         public Dictionary<CharacterID, CharacterData> baselineCharacters = new Dictionary<CharacterID, CharacterData>();
@@ -113,6 +115,9 @@ namespace ProjectTimeline.Timeline
                 simulatedCharacters[kvp.Key] = kvp.Value.Clone();
             }
 
+            bonusDrawNextTurn = 0;
+            bonusEnergyNextTurn = 0;
+
             simulationLog.Clear();
             simulationLog.Add($"--- MVVM SIMULATION START (Scrub Slot {upToSlot}) ---");
 
@@ -123,8 +128,8 @@ namespace ProjectTimeline.Timeline
 
             activeSimNodes = simNodes;
 
-            // Process player card combos before chronological slot evaluation
-            ProcessCardCombos(simulationLog);
+            // Evaluate card rules (combo etc.) before chronological slot evaluation
+            ProcessCardRules(simulationLog);
 
             // 3. Chronological slot evaluation loop
             for (int slot = 0; slot <= upToSlot; slot++)
@@ -343,18 +348,12 @@ namespace ProjectTimeline.Timeline
                         {
                             if (other.node.actionType == targetActionType)
                             {
-                                int oldSlot = other.effectiveSlot;
-                                other.effectiveSlot = Math.Min(other.effectiveSlot + 1, TIMELINE_SLOTS - 1);
-                                other.node.effectiveSlot = other.effectiveSlot;
-                                logs.Add($"     * Action '{other.node.actionType}' shifted: Slot {oldSlot} -> Slot {other.effectiveSlot}");
+                                ShiftAction(other, 1, logs);
                             }
                         }
                         else if (delayTargetMode == DelayTargetMode.AllActionsInSlot)
                         {
-                            int oldSlot = other.effectiveSlot;
-                            other.effectiveSlot = Math.Min(other.effectiveSlot + 1, TIMELINE_SLOTS - 1);
-                            other.node.effectiveSlot = other.effectiveSlot;
-                            logs.Add($"     * [Slot-Wide Delay] Shifted action '{other.node.actionType}' from Slot {slot} to {other.effectiveSlot}");
+                            ShiftAction(other, 1, logs);
                         }
                     }
                 }
@@ -367,15 +366,30 @@ namespace ProjectTimeline.Timeline
                 {
                     if (!other.processed && 
                         other.node.sourceId == targetId && 
-                        other.effectiveSlot >= slot)
+                        other.effectiveSlot >= slot &&
+                        other.effectiveSlot < TIMELINE_SLOTS)
                     {
-                        int oldSlot = other.effectiveSlot;
-                        other.effectiveSlot = Math.Min(TIMELINE_SLOTS, other.effectiveSlot + value);
-                        other.node.effectiveSlot = other.effectiveSlot;
-                        logs.Add($"     * Action '{other.node.actionType}' shifted: Slot {oldSlot} -> Slot {other.effectiveSlot}");
+                        ShiftAction(other, value, logs);
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Moves an action later. Pushed past the last slot = cancelled (effectiveSlot == TIMELINE_SLOTS, never executes).
+        /// </summary>
+        private void ShiftAction(SimulatedNode other, int amount, List<string> logs)
+        {
+            if (amount <= 0) return;
+
+            int oldSlot = other.effectiveSlot;
+            other.effectiveSlot = Math.Min(TIMELINE_SLOTS, other.effectiveSlot + amount);
+            other.node.effectiveSlot = other.effectiveSlot;
+
+            if (other.effectiveSlot >= TIMELINE_SLOTS)
+                logs.Add($"     * Action '{other.node.actionType}' ({GetName(other.node.sourceId)}) pushed off the timeline from Slot {oldSlot} -> CANCELLED");
+            else
+                logs.Add($"     * Action '{other.node.actionType}' shifted: Slot {oldSlot} -> Slot {other.effectiveSlot}");
         }
 
         private void ResolveAttackClashes(int slot, List<string> logs)
@@ -389,11 +403,11 @@ namespace ProjectTimeline.Timeline
 
             if (playerAttacks.Count > 0 && enemyAttacks.Count > 0)
             {
-                int playerTotal = 0;
-                foreach (var a in playerAttacks) playerTotal += a.node.SumValues<DamageEffect>();
-
-                int enemyTotal = 0;
-                foreach (var a in enemyAttacks) enemyTotal += a.node.SumValues<DamageEffect>();
+                // Weak/Vulnerable are applied BEFORE offsetting; the remainder is dealt as final damage
+                int playerTotal = SumModifiedDamage(playerAttacks);
+                int enemyTotal = SumModifiedDamage(enemyAttacks);
+                foreach (var a in playerAttacks) a.node.damageIsFinal = true;
+                foreach (var a in enemyAttacks) a.node.damageIsFinal = true;
 
                 if (playerTotal == enemyTotal)
                 {
@@ -418,6 +432,29 @@ namespace ProjectTimeline.Timeline
             }
         }
 
+        /// <summary>Total damage of the given attacks after Weak (attacker) and Vulnerable (each resolved target).</summary>
+        private int SumModifiedDamage(List<SimulatedNode> attacks)
+        {
+            int total = 0;
+            var targets = new List<CharacterID>(1);
+            foreach (var a in attacks)
+            {
+                simulatedCharacters.TryGetValue(a.node.sourceId, out var src);
+                foreach (var entry in a.node.effects)
+                {
+                    if (entry == null || !(entry.effect is DamageEffect)) continue;
+                    targets.Clear();
+                    entry.ResolveTargets(a.node.sourceId, this, targets);
+                    foreach (var t in targets)
+                    {
+                        simulatedCharacters.TryGetValue(t, out var tgt);
+                        total += DamageRules.Modify(src, tgt, entry.value);
+                    }
+                }
+            }
+            return total;
+        }
+
         /// <summary>Puts all remaining clash damage on the first Damage entry and zeroes every other Damage entry.</summary>
         private static void SetRemainingDamage(List<SimulatedNode> attacks, int remaining)
         {
@@ -434,55 +471,74 @@ namespace ProjectTimeline.Timeline
         }
         
         /// <summary>
-        /// ประมวลผลลัพธ์ของห่วงโซ่คอมโบและฉีดเอฟเฟกต์พิเศษสดๆ กลางอากาศก่อนเข้าลูปสล็อตเวลา
+        /// Evaluates each card's ConditionalRules before the slot loop:
+        /// scales flagged entries by every met rule (in order), then appends the met rules' extra effects.
+        /// Combo chains are counted per owner from start slots.
         /// </summary>
-        private void ProcessCardCombos(List<string> logs)
+        private void ProcessCardRules(List<string> logs)
         {
             if (activeSimNodes == null) return;
 
-            var playerNodes = activeSimNodes.FindAll(n => n.node.sourceId == CharacterID.Player);
-            
-            HashSet<int> playerStartSlots = new HashSet<int>();
-            foreach (var n in playerNodes)
+            var startSlotsByOwner = new Dictionary<CharacterID, HashSet<int>>();
+            foreach (var n in activeSimNodes)
             {
-                playerStartSlots.Add(n.node.startSlot);
+                if (!startSlotsByOwner.TryGetValue(n.node.sourceId, out var set))
+                {
+                    set = new HashSet<int>();
+                    startSlotsByOwner[n.node.sourceId] = set;
+                }
+                set.Add(n.node.startSlot);
             }
 
-            foreach (var wrapper in playerNodes)
+            var metRules = new List<ConditionalRule>();
+            foreach (var wrapper in activeSimNodes)
             {
                 var node = wrapper.node;
-                if (!node.hasCombo || node.combo == null) continue;
+                if (node.rules == null || node.rules.Count == 0) continue;
 
-                var combo = node.combo;
-                int chainIndex = ComboChain.GetIndex(node.startSlot, playerStartSlots);
-
-                if (combo.IsMet(chainIndex))
+                var ctx = new ConditionContext
                 {
-                    // node is a simulation clone with its own entry copies -> safe to mutate values
-                    foreach (var entry in node.effects)
-                    {
-                        if (entry == null || !entry.scaleWithCombo) continue;
-                        int oldValue = entry.value;
-                        entry.value = combo.ScaleValue(entry.value);
-                        logs.Add($"✨ [COMBO] '{node.id}' {entry.effect?.GetType().Name}: {oldValue} -> {entry.value}");
-                    }
+                    comboChainIndex = ComboChain.GetIndex(node.startSlot, startSlotsByOwner[node.sourceId]),
+                    sourceId = node.sourceId,
+                    model = this
+                };
 
-                    if (combo.extraEffects != null)
-                    {
-                        foreach (var extra in combo.extraEffects)
-                        {
-                            if (extra != null) node.effects.Add(extra.Clone());
-                        }
-                    }
+                metRules.Clear();
+                ConditionalRule.CollectMet(node.rules, ctx, metRules);
 
-                    logs.Add($"✨ [COMBO SUCCESS] Card '{node.id}' activated at chain position {chainIndex} (Required: {combo.requiredComboCount}).");
-                }
-                else
+                if (metRules.Count == 0)
                 {
-                    logs.Add($"⚠️ [COMBO CONDITION UNMET] Card '{node.id}' at position {chainIndex} needs at least position {combo.requiredComboCount}.");
+                    logs.Add($"⚠️ [RULES UNMET] Card '{node.id}' (chain position {ctx.comboChainIndex}): no rule met.");
+                    continue;
                 }
+
+                // node is a simulation clone with its own entry copies -> safe to mutate values
+                int originalCount = node.effects.Count;
+                for (int i = 0; i < originalCount; i++)
+                {
+                    var entry = node.effects[i];
+                    if (entry == null || !entry.scaleWithRules) continue;
+                    int oldValue = entry.value;
+                    foreach (var rule in metRules) entry.value = rule.ScaleValue(entry.value);
+                    if (entry.value != oldValue)
+                        logs.Add($"✨ [RULE] '{node.id}' {entry.effect?.GetType().Name}: {oldValue} -> {entry.value}");
+                }
+
+                foreach (var rule in metRules)
+                {
+                    if (rule.extraEffects == null) continue;
+                    foreach (var extra in rule.extraEffects)
+                    {
+                        if (extra != null) node.effects.Add(extra.Clone());
+                    }
+                }
+
+                var names = new List<string>();
+                foreach (var r in metRules) names.Add(r.condition.Describe());
+                logs.Add($"✨ [RULES MET] Card '{node.id}' at chain position {ctx.comboChainIndex}: {string.Join(", ", names)}");
             }
         }
+
         private string GetName(CharacterID id)
         {
             if (baselineCharacters.TryGetValue(id, out var character))

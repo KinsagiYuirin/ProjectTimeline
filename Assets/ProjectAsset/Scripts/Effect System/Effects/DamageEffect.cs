@@ -25,23 +25,23 @@ namespace ProjectTimeline.Timeline
             if (model.simulatedCharacters.TryGetValue(sourceId, out CharacterData src) &&
                 model.simulatedCharacters.TryGetValue(targetId, out CharacterData tgt))
             {
-                int dmg = value;
-
-                // Check if source is Weak (reduces outgoing damage by 25%)
-                if (src.statusEffects != null)
-                {
-                    var weak = src.statusEffects.Find(s => s.effectType == StatusEffectType.Weak);
-                    if (weak != null && weak.duration > 0)
-                    {
-                        int oldDmg = dmg;
-                        dmg = Mathf.Max(0, Mathf.RoundToInt(dmg * 0.75f));
-                        logs.Add($"     * Weak reduces {src.name}'s damage: {oldDmg} -> {dmg}");
-                    }
-                }
-
                 int oldHp = tgt.currentHp;
                 int oldShield = tgt.shield;
-                tgt.TakeDamage(dmg, true); // Direct hit: will apply Vulnerable check in CharacterData.TakeDamage
+                int dmg;
+
+                if (node.damageIsFinal)
+                {
+                    // Clash already applied Weak/Vulnerable before offsetting
+                    dmg = value;
+                    tgt.TakeFinalDamage(dmg);
+                }
+                else
+                {
+                    dmg = DamageRules.Modify(src, tgt, value);
+                    if (dmg != value) logs.Add($"     * Weak/Vulnerable modify damage: {value} -> {dmg}");
+                    tgt.TakeFinalDamage(dmg);
+                }
+
                 logs.Add($"  -> [DAMAGE EFFECT] {src.name} attacks {tgt.name} for {dmg} dmg. (Shield: {oldShield}->{tgt.shield}, HP: {oldHp}->{tgt.currentHp})");
             }
         }

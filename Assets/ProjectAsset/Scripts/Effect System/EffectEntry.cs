@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace ProjectTimeline.Timeline
 {
     /// <summary>
     /// One line of a card: what happens (effect), to whom (target), how much (value),
-    /// and whether a successful combo scales it.
+    /// and whether met card rules (e.g. combo) scale it.
     /// </summary>
     [Serializable]
     public class EffectEntry
@@ -19,17 +20,18 @@ namespace ProjectTimeline.Timeline
 
         public int value;
 
-        [Tooltip("If the card's combo condition is met, multiply/bonus this entry's value.")]
-        public bool scaleWithCombo = true;
+        [Tooltip("When a card rule is met, apply its multiplier/bonus to this entry's value.")]
+        [FormerlySerializedAs("scaleWithCombo")]
+        public bool scaleWithRules = true;
 
         public EffectEntry() { }
 
-        public EffectEntry(CombatEffect effect, TargetRule target, int value, bool scaleWithCombo = true)
+        public EffectEntry(CombatEffect effect, TargetRule target, int value, bool scaleWithRules = true)
         {
             this.effect = effect;
             this.target = target;
             this.value = value;
-            this.scaleWithCombo = scaleWithCombo;
+            this.scaleWithRules = scaleWithRules;
         }
 
         /// <summary>
@@ -38,7 +40,7 @@ namespace ProjectTimeline.Timeline
         /// </summary>
         public EffectEntry Clone()
         {
-            return new EffectEntry(effect, target, value, scaleWithCombo);
+            return new EffectEntry(effect, target, value, scaleWithRules);
         }
 
         /// <summary>Resolves targets, defaulting to the opponent when no rule is set.</summary>
