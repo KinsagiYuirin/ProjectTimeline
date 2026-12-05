@@ -24,13 +24,33 @@ MonoBehaviour:
   actionBlueprint:
     id: 
     sourceId: 0
-    targetId: 1
     startSlot: 0
     effectiveSlot: 0
     isExclusive: 1
-    value: 2
     energyCost: 0
     effects:
-    - {fileID: 11400000, guid: 900ba86ac4bc92142bf5ca47ae0211f0, type: 2}
-    - {fileID: 11400000, guid: 009b8431e637b4e4f9aade22bcda2a5b, type: 2}
+    - effect:
+        rid: 3941630564665917454
+      target:
+        rid: 3941630564665917455
+      value: 2
+      scaleWithCombo: 1
+    hasCombo: 1
+    combo:
+      requiredComboCount: 0
+      valueMultiplier: 0
+      valueBonus: 0
+      energyCostDiscount: 0
+      extraEffects: []
+      designNote: Intentional drawback (x0) for this play style - WIP, not designed
+        further yet.
     cardSpeed: -1
+  references:
+    version: 2
+    RefIds:
+    - rid: 3941630564665917454
+      type: {class: DamageEffect, ns: ProjectTimeline.Timeline, asm: ProjectTimeline.Runtime}
+      data: 
+    - rid: 3941630564665917455
+      type: {class: OpponentTarget, ns: ProjectTimeline.Timeline, asm: ProjectTimeline.Runtime}
+      data: 

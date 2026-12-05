@@ -88,112 +88,36 @@ namespace ProjectTimeline.Timeline
         }
 
         /// <summary>
-        /// คำนวณราคาสุทธิของบลูพริ้นต์การ์ด ณ ช่องสล็อตนั้นๆ โดยเช็กย้อนหลังหา ComboConditionEffect
-        /// หากจำนวนห่วงโซ่การ์ดของผู้เล่นที่วางติดกันก่อนหน้าถึงเกณฑ์ (requiredComboCount) ให้หักลดค่าร่ายตามค่า energyCostDiscount (ขั้นต่ำคือ 0)
+        /// Net cost of a card blueprint placed at targetSlot: base cost minus the combo discount
+        /// when the card's ComboRule is met at that chain position (never below 0).
         /// </summary>
         public int CalculateBlueprintRuntimeCost(CardDataBlueprint blueprint, int targetSlot, List<ActionNodeData> playerActions)
         {
             if (blueprint == null) return 0;
-            int baseCost = blueprint.energyCost;
-            int runtimeCost = baseCost;
-
-            ComboConditionEffect comboCondition = null;
-            if (blueprint.actionBlueprint != null && blueprint.actionBlueprint.effects != null)
-            {
-                comboCondition = blueprint.actionBlueprint.effects.Find(e => e is ComboConditionEffect) as ComboConditionEffect;
-            }
-
-            if (comboCondition != null)
-            {
-                int comboIndex = 1;
-                int checkSlot = targetSlot - 1;
-
-                while (checkSlot >= 0)
-                {
-                    bool hasAction = false;
-                    foreach (var act in playerActions)
-                    {
-                        if (act.startSlot == checkSlot)
-                        {
-                            hasAction = true;
-                            break;
-                        }
-                    }
-                    if (hasAction)
-                    {
-                        comboIndex++;
-                        checkSlot--;
-                    }
-                    else
-                    {
-                        break;
-                    }
-                }
-
-                if (comboIndex >= comboCondition.requiredComboCount)
-                {
-                    runtimeCost = UnityEngine.Mathf.Max(0, baseCost - comboCondition.energyCostDiscount);
-                }
-            }
-
-            return runtimeCost;
+            return ApplyComboDiscount(blueprint.energyCost, blueprint.actionBlueprint, targetSlot, playerActions);
         }
 
         /// <summary>
-        /// คำนวณราคาสุทธิของแอ็กชัน ณ ช่องสล็อตนั้นๆ โดยเช็กย้อนหลังหา ComboConditionEffect
-        /// หากจำนวนห่วงโซ่การ์ดของผู้เล่นที่วางติดกันก่อนหน้าถึงเกณฑ์ (requiredComboCount) ให้หักลดค่าร่ายตามค่า energyCostDiscount (ขั้นต่ำคือ 0)
+        /// Net cost of an action already on the board (uses its blueprint's base cost when known).
         /// </summary>
         public int CalculateActionRuntimeCost(ActionNodeData action, int targetSlot, List<ActionNodeData> playerActions)
         {
             if (action == null) return 0;
+
             int baseCost = action.energyCost;
             CardDataBlueprint blueprint = FindBlueprintForAction(action.id);
-            if (blueprint != null)
-            {
-                baseCost = blueprint.energyCost;
-            }
-            int runtimeCost = baseCost;
+            if (blueprint != null) baseCost = blueprint.energyCost;
 
-            ComboConditionEffect comboCondition = action.effects.Find(e => e is ComboConditionEffect) as ComboConditionEffect;
-            if (comboCondition == null && blueprint != null && blueprint.actionBlueprint != null)
-            {
-                comboCondition = blueprint.actionBlueprint.effects.Find(e => e is ComboConditionEffect) as ComboConditionEffect;
-            }
+            ActionNodeData comboSource = action.hasCombo ? action : blueprint?.actionBlueprint;
+            return ApplyComboDiscount(baseCost, comboSource, targetSlot, playerActions);
+        }
 
-            if (comboCondition != null)
-            {
-                int comboIndex = 1;
-                int checkSlot = targetSlot - 1;
+        private static int ApplyComboDiscount(int baseCost, ActionNodeData node, int targetSlot, List<ActionNodeData> playerActions)
+        {
+            if (node == null || !node.hasCombo || node.combo == null) return baseCost;
 
-                while (checkSlot >= 0)
-                {
-                    bool hasAction = false;
-                    foreach (var act in playerActions)
-                    {
-                        if (act.startSlot == checkSlot)
-                        {
-                            hasAction = true;
-                            break;
-                        }
-                    }
-                    if (hasAction)
-                    {
-                        comboIndex++;
-                        checkSlot--;
-                    }
-                    else
-                    {
-                        break;
-                    }
-                }
-
-                if (comboIndex >= comboCondition.requiredComboCount)
-                {
-                    runtimeCost = UnityEngine.Mathf.Max(0, baseCost - comboCondition.energyCostDiscount);
-                }
-            }
-
-            return runtimeCost;
+            int chainIndex = ComboChain.GetIndex(targetSlot, playerActions);
+            return node.combo.IsMet(chainIndex) ? node.combo.ApplyCostDiscount(baseCost) : baseCost;
         }
 
         /// <summary>

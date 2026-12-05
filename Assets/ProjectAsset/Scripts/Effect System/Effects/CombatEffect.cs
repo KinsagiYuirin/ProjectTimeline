@@ -1,4 +1,4 @@
-using UnityEngine;
+using System;
 using System.Collections.Generic;
 
 namespace ProjectTimeline.Timeline
@@ -12,26 +12,27 @@ namespace ProjectTimeline.Timeline
     }
 
     /// <summary>
-    /// Base class for modular ScriptableObject combat effects.
-    /// Enables extensible action configurations on the timeline.
+    /// Base class for modular combat effects. Stored inline on each card via [SerializeReference]
+    /// (see <see cref="EffectEntry"/>), so every card owns its own effect configuration.
+    /// The numeric amount and the target come from the owning EffectEntry, not from the effect itself.
     /// </summary>
-    public abstract class CombatEffect : ScriptableObject
+    [Serializable]
+    public abstract class CombatEffect
     {
-        /// <summary>
-        /// The phase of execution when this effect should run during the chronological slot simulation.
-        /// </summary>
+        /// <summary>The phase of execution when this effect should run during the slot simulation.</summary>
         public abstract EffectPhase Phase { get; }
 
         /// <summary>
-        /// Executes the effect on the characters/timeline.
+        /// Executes the effect once per resolved target.
         /// </summary>
+        /// <param name="value">The owning entry's value (after combo scaling / clash resolution).</param>
         public abstract void Execute(
-            CharacterID sourceId, 
-            CharacterID targetId, 
-            int value, 
-            TimelineModel model, 
-            int slot, 
-            ActionNodeData node, 
+            CharacterID sourceId,
+            CharacterID targetId,
+            int value,
+            TimelineModel model,
+            int slot,
+            ActionNodeData node,
             List<string> logs
         );
     }

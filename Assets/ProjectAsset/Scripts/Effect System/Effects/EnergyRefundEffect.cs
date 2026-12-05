@@ -1,18 +1,27 @@
-// ตัวอย่างแนวคิดสคริปต์ใหม่: EnergyRefundEffect.cs
-using UnityEngine;
+using System;
 using System.Collections.Generic;
 
 namespace ProjectTimeline.Timeline
 {
-    [CreateAssetMenu(fileName = "New Energy Refund Effect", menuName = "Combat/Effects/Energy Refund")]
+    /// <summary>
+    /// WIP: refunds the entry's value as energy. Currently only logs — energy refund is not implemented yet.
+    /// </summary>
+    [Serializable]
     public class EnergyRefundEffect : CombatEffect
     {
-        public int refundAmount = 1;
-
         public override EffectPhase Phase => EffectPhase.Utility;
-        public override void Execute(CharacterID source, CharacterID target, int baseValue, TimelineModel model, int slot, ActionNodeData action, List<string> logs)
+
+        public override void Execute(
+            CharacterID sourceId,
+            CharacterID targetId,
+            int value,
+            TimelineModel model,
+            int slot,
+            ActionNodeData node,
+            List<string> logs
+        )
         {
-            logs.Add($"     * [Combo Effect] {action.id} Gift back {refundAmount} Cost");
+            logs.Add($"     * [Energy Refund] {node.id} gives back {value} energy (not implemented yet)");
         }
     }
 }

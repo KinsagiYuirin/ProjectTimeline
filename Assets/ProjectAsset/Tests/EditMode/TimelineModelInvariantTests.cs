@@ -22,8 +22,10 @@ namespace ProjectTimeline.Tests
 
             AddAction(model, MakeDelay(CharacterID.Player, 0, 1));
             AddAction(model, MakeAttack(CharacterID.Player, 1, 6));
-            var comboCard = MakeAttack(CharacterID.Player, 2, 4);
-            comboCard.effects.Add(MakeComboCondition(2, 2f, 1, CreateSO<ShieldEffect>()));
+            var comboCard = MakeAction(CharacterID.Player, 2,
+                Entry(new DamageEffect(), 4),
+                Entry(new ShieldEffect(), 2, self: true, scaleWithCombo: false));
+            SetCombo(comboCard, 2, 2f, 1, 1, Entry(new ShieldEffect(), 3, self: true));
             AddAction(model, comboCard);
 
             AddAction(model, MakeAttack(CharacterID.Enemy, 1, 5));   // clashes with player slot 1
@@ -41,7 +43,7 @@ namespace ProjectTimeline.Tests
         {
             return actions.Select(a => new ActionSnapshot
             {
-                id = a.id, value = a.value, startSlot = a.startSlot,
+                id = a.id, value = a.effects.Sum(e => e?.value ?? 0), startSlot = a.startSlot,
                 effectiveSlot = a.effectiveSlot, effectCount = a.effects.Count
             }).OrderBy(s => s.id).ToList();
         }
@@ -179,7 +181,9 @@ namespace ProjectTimeline.Tests
         {
             var model = MakeModel();
             var action = MakeAttack(CharacterID.Player, 0, 5);
-            action.effects.Insert(0, null); // empty element left in the Inspector list
+            action.effects.Insert(0, null);                       // null element
+            action.effects.Insert(0, new EffectEntry());          // entry with no effect picked yet
+            action.effects.Add(new EffectEntry(new DamageEffect(), null, 3)); // entry with no target rule
             AddAction(model, action);
 
             Assert.DoesNotThrow(() => model.SimulateUpTo(LastSlot));

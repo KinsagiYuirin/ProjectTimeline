@@ -325,21 +325,23 @@ namespace ProjectTimeline.Timeline
         {
             if (viewModel == null || viewModel.Model == null) return;
 
-            var simActions = viewModel.Model.simulatedActions;
+            var model = viewModel.Model;
+            var simActions = model.simulatedActions;
 
             // 1. Check for Clash resolution in the active slot (Player Attack vs Enemy Attack)
             bool hasPlayerAttack = false;
             bool hasEnemyAttack = false;
             foreach (var act in simActions)
             {
-                if (act.effectiveSlot == targetScrubSlot && act.effects != null && act.effects.Exists(e => e is DamageEffect))
+                if (act.effectiveSlot == targetScrubSlot && act.HasEffect<DamageEffect>())
                 {
                     if (act.sourceId == CharacterID.Player) hasPlayerAttack = true;
                     if (act.sourceId == CharacterID.Enemy) hasEnemyAttack = true;
                 }
             }
+            bool isClash = hasPlayerAttack && hasEnemyAttack;
 
-            if (hasPlayerAttack && hasEnemyAttack)
+            if (isClash)
             {
                 Vector3 clashPos = Vector3.zero;
                 if (playerSpriteRenderer != null && enemySpriteRenderer != null)
@@ -354,30 +356,37 @@ namespace ProjectTimeline.Timeline
                 CameraShakeManager.ShakeHeavy();
             }
 
-            // 2. Process individual actions and custom effects
+            // 2. Per-entry feedback: each entry has its own value and target(s)
+            var targets = new List<CharacterID>();
             foreach (var action in simActions)
             {
-                // Only trigger visual effects for actions resolving at the currently active scrub slot
-                if (action.effectiveSlot == targetScrubSlot)
-                {
-                    SpriteRenderer sourceSR = GetSpriteRenderer(action.sourceId);
-                    SpriteRenderer targetSR = GetSpriteRenderer(action.targetId);
+                if (action.effectiveSlot != targetScrubSlot || action.effects == null) continue;
 
-                    if (action.effects != null && action.effects.Count > 0)
+                SpriteRenderer sourceSR = GetSpriteRenderer(action.sourceId);
+
+                foreach (var entry in action.effects)
+                {
+                    if (entry?.effect == null) continue;
+
+                    targets.Clear();
+                    entry.ResolveTargets(action.sourceId, model, targets);
+                    int value = entry.value;
+
+                    foreach (var targetId in targets)
                     {
-                        foreach (var effect in action.effects)
+                        SpriteRenderer targetSR = GetSpriteRenderer(targetId);
+                        Vector3 textPos = targetSR != null ? targetSR.transform.position + Vector3.up * 0.8f : Vector3.zero;
+
+                        switch (entry.effect)
                         {
-                            if (effect == null) continue;
-                            if (effect is DamageEffect)
-                            {
+                            case DamageEffect _:
                                 TriggerFlash(sourceSR, attackFlashColor);
                                 TriggerFlash(targetSR, damageFlashColor);
-                                
                                 if (targetSR != null)
                                 {
-                                    bool isHeavyHit = action.value >= 15;
-                                    FloatingTextManager.SpawnDamage(targetSR.transform.position + Vector3.up * 0.8f, action.value, isHeavyHit);
-                                    if (!hasPlayerAttack || !hasEnemyAttack)
+                                    bool isHeavyHit = value >= 15;
+                                    FloatingTextManager.SpawnDamage(textPos, value, isHeavyHit);
+                                    if (!isClash)
                                     {
                                         if (isHeavyHit) CameraShakeManager.ShakeMedium();
                                         else CameraShakeManager.ShakeLight();
@@ -387,63 +396,31 @@ namespace ProjectTimeline.Timeline
                                 {
                                     Vector3 spawnPos = sourceSR != null ? sourceSR.transform.position + Vector3.up : Vector3.zero;
                                     var popupObj = Instantiate(damagePopupPrefab, spawnPos, Quaternion.identity);
-                                    popupObj.GetComponent<DamagePopup>()?.Setup(action.value);
+                                    popupObj.GetComponent<DamagePopup>()?.Setup(value);
                                 }
-                            }
-                            else if (effect is ShieldEffect)
-                            {
+                                break;
+
+                            case ShieldEffect _:
                                 TriggerFlash(targetSR, shieldFlashColor);
-                                if (targetSR != null)
-                                {
-                                    FloatingTextManager.SpawnShield(targetSR.transform.position + Vector3.up * 0.8f, action.value);
-                                }
-                            }
-                            else if (effect is DelayEffect)
-                            {
+                                if (targetSR != null) FloatingTextManager.SpawnShield(textPos, value);
+                                break;
+
+                            case DelayEffect _:
                                 TriggerFlash(targetSR, delayFlashColor);
-                            }
-                            else if (effect is HealEffect)
-                            {
+                                break;
+
+                            case HealEffect _:
                                 TriggerFlash(targetSR, shieldFlashColor);
-                                if (targetSR != null)
-                                {
-                                    FloatingTextManager.SpawnHeal(targetSR.transform.position + Vector3.up * 0.8f, action.value);
-                                }
-                            }
-                            else if (effect is ApplyStatusEffect applyStatus)
-                            {
+                                if (targetSR != null) FloatingTextManager.SpawnHeal(textPos, value);
+                                break;
+
+                            case ApplyStatusEffect applyStatus:
                                 TriggerFlash(targetSR, delayFlashColor);
                                 if (targetSR != null)
                                 {
                                     string statusName = applyStatus.status != null ? applyStatus.status.displayName : "STATUS";
-                                    FloatingTextManager.SpawnStatus(targetSR.transform.position + Vector3.up * 0.8f, statusName);
+                                    FloatingTextManager.SpawnStatus(textPos, statusName);
                                 }
-                            }
-                        }
-                    }
-                    else
-                    {
-                        // Legacy fallback
-                        switch (action.actionType)
-                        {
-                            case ActionType.Attack:
-                                TriggerFlash(sourceSR, attackFlashColor);
-                                TriggerFlash(targetSR, damageFlashColor);
-                                if (targetSR != null)
-                                {
-                                    FloatingTextManager.SpawnDamage(targetSR.transform.position + Vector3.up * 0.8f, action.value);
-                                    CameraShakeManager.ShakeLight();
-                                }
-                                break;
-                            case ActionType.Defend:
-                                TriggerFlash(targetSR, shieldFlashColor);
-                                if (targetSR != null)
-                                {
-                                    FloatingTextManager.SpawnShield(targetSR.transform.position + Vector3.up * 0.8f, action.value);
-                                }
-                                break;
-                            case ActionType.Delay:
-                                TriggerFlash(targetSR, delayFlashColor);
                                 break;
                         }
                     }

@@ -1,23 +1,21 @@
-using UnityEngine;
+using System;
 using System.Collections.Generic;
 
 namespace ProjectTimeline.Timeline
 {
-    /// <summary>
-    /// Extensible shield effect. Adds defensive shields to target characters.
-    /// </summary>
-    [CreateAssetMenu(fileName = "NewShieldEffect", menuName = "Project Timeline/Effects/Shield Effect")]
+    /// <summary>Adds the entry's value as shield to each target.</summary>
+    [Serializable]
     public class ShieldEffect : CombatEffect
     {
         public override EffectPhase Phase => EffectPhase.Defense;
 
         public override void Execute(
-            CharacterID sourceId, 
-            CharacterID targetId, 
-            int value, 
-            TimelineModel model, 
-            int slot, 
-            ActionNodeData node, 
+            CharacterID sourceId,
+            CharacterID targetId,
+            int value,
+            TimelineModel model,
+            int slot,
+            ActionNodeData node,
             List<string> logs
         )
         {

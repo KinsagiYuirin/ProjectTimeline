@@ -1,12 +1,11 @@
-using UnityEngine;
+using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace ProjectTimeline.Timeline
 {
-    /// <summary>
-    /// Extensible status application effect. Adds buffs/debuffs to the target character.
-    /// </summary>
-    [CreateAssetMenu(fileName = "NewApplyStatusEffect", menuName = "Project Timeline/Effects/Apply Status Effect")]
+    /// <summary>Applies a status (buff/debuff) to each target.</summary>
+    [Serializable]
     public class ApplyStatusEffect : CombatEffect
     {
         public override EffectPhase Phase => EffectPhase.Utility;
@@ -18,16 +17,16 @@ namespace ProjectTimeline.Timeline
         public int duration = 2;
         public int intensity = 1;
 
-        [Tooltip("If true, uses the Action Node's value for the intensity instead of the field above.")]
-        public bool useNodeValueForIntensity = false;
+        [Tooltip("If true, uses the entry's value as the intensity instead of the field above.")]
+        public bool useEntryValueAsIntensity = false;
 
         public override void Execute(
-            CharacterID sourceId, 
-            CharacterID targetId, 
-            int value, 
-            TimelineModel model, 
-            int slot, 
-            ActionNodeData node, 
+            CharacterID sourceId,
+            CharacterID targetId,
+            int value,
+            TimelineModel model,
+            int slot,
+            ActionNodeData node,
             List<string> logs
         )
         {
@@ -35,7 +34,7 @@ namespace ProjectTimeline.Timeline
 
             if (model.simulatedCharacters.TryGetValue(targetId, out CharacterData tgt))
             {
-                int finalIntensity = useNodeValueForIntensity ? value : intensity;
+                int finalIntensity = useEntryValueAsIntensity ? value : intensity;
                 tgt.ApplyStatus(status, duration, finalIntensity);
                 logs.Add($"  -> [STATUS EFFECT] Applied {status.displayName} (Dur: {duration}, Value: {finalIntensity}) to {tgt.name}");
             }

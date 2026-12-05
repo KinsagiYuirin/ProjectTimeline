@@ -201,12 +201,12 @@ namespace ProjectTimeline.Timeline
                     }
 
                     // Execute all remaining effects of the card (excluding Delay which ran first)
-                    if (action.effects != null && action.effects.Count > 0)
+                    if (action.effects != null)
                     {
-                        var remainingEffects = action.effects.FindAll(e => e != null && e.Phase != EffectPhase.Delay);
-                        foreach (var effect in remainingEffects)
+                        foreach (var entry in action.effects)
                         {
-                            effect.Execute(action.sourceId, action.targetId, action.value, this, slot, action, simulationLog);
+                            if (entry?.effect == null || entry.effect.Phase == EffectPhase.Delay) continue;
+                            ExecuteEntry(action, entry, slot, simulationLog);
                         }
                     }
 
@@ -264,15 +264,26 @@ namespace ProjectTimeline.Timeline
                     }
                 }
 
-                if (action.effects != null && action.effects.Count > 0)
+                if (action.effects != null)
                 {
-                    // Execute all custom effects matching the phase
-                    var matchingEffects = action.effects.FindAll(e => e != null && e.Phase == phase);
-                    foreach (var effect in matchingEffects)
+                    // Execute all entries whose effect matches the phase
+                    foreach (var entry in action.effects)
                     {
-                        effect.Execute(action.sourceId, action.targetId, action.value, this, slot, action, logs);
+                        if (entry?.effect == null || entry.effect.Phase != phase) continue;
+                        ExecuteEntry(action, entry, slot, logs);
                     }
                 }
+            }
+        }
+
+        /// <summary>Resolves an entry's targets and executes its effect once per target with the entry's value.</summary>
+        private void ExecuteEntry(ActionNodeData action, EffectEntry entry, int slot, List<string> logs)
+        {
+            var targets = new List<CharacterID>(1);
+            entry.ResolveTargets(action.sourceId, this, targets);
+            foreach (var targetId in targets)
+            {
+                entry.effect.Execute(action.sourceId, targetId, entry.value, this, slot, action, logs);
             }
         }
 
@@ -373,60 +384,55 @@ namespace ProjectTimeline.Timeline
 
             var slotNodes = activeSimNodes.FindAll(n => !n.processed && n.effectiveSlot == slot);
             
-            var playerAttacks = slotNodes.FindAll(n => n.node.sourceId == CharacterID.Player && n.node.effects.Exists(e => e is DamageEffect));
-            var enemyAttacks = slotNodes.FindAll(n => n.node.sourceId == CharacterID.Enemy && n.node.effects.Exists(e => e is DamageEffect));
+            var playerAttacks = slotNodes.FindAll(n => n.node.sourceId == CharacterID.Player && n.node.HasEffect<DamageEffect>());
+            var enemyAttacks = slotNodes.FindAll(n => n.node.sourceId == CharacterID.Enemy && n.node.HasEffect<DamageEffect>());
 
             if (playerAttacks.Count > 0 && enemyAttacks.Count > 0)
             {
                 int playerTotal = 0;
-                foreach (var a in playerAttacks) playerTotal += a.node.value;
+                foreach (var a in playerAttacks) playerTotal += a.node.SumValues<DamageEffect>();
 
                 int enemyTotal = 0;
-                foreach (var a in enemyAttacks) enemyTotal += a.node.value;
+                foreach (var a in enemyAttacks) enemyTotal += a.node.SumValues<DamageEffect>();
 
                 if (playerTotal == enemyTotal)
                 {
-                    foreach (var a in playerAttacks) a.node.value = 0;
-                    foreach (var a in enemyAttacks) a.node.value = 0;
+                    SetRemainingDamage(playerAttacks, 0);
+                    SetRemainingDamage(enemyAttacks, 0);
                     logs.Add($"⚔️ [CLASH] Player Attack ({playerTotal} dmg) meets Enemy Attack ({enemyTotal} dmg). Both offset completely!");
                 }
                 else if (playerTotal > enemyTotal)
                 {
                     int remaining = playerTotal - enemyTotal;
-                    foreach (var a in enemyAttacks) a.node.value = 0;
-                    
-                    for (int i = 0; i < playerAttacks.Count; i++)
-                    {
-                        playerAttacks[i].node.value = (i == 0) ? remaining : 0;
-                    }
+                    SetRemainingDamage(enemyAttacks, 0);
+                    SetRemainingDamage(playerAttacks, remaining);
                     logs.Add($"⚔️ [CLASH] Player Attack ({playerTotal} dmg) vs Enemy Attack ({enemyTotal} dmg). Player wins! Remaining dmg: {remaining}");
                 }
                 else
                 {
                     int remaining = enemyTotal - playerTotal;
-                    foreach (var a in playerAttacks) a.node.value = 0;
-                    
-                    for (int i = 0; i < enemyAttacks.Count; i++)
-                    {
-                        enemyAttacks[i].node.value = (i == 0) ? remaining : 0;
-                    }
+                    SetRemainingDamage(playerAttacks, 0);
+                    SetRemainingDamage(enemyAttacks, remaining);
                     logs.Add($"⚔️ [CLASH] Enemy Attack ({enemyTotal} dmg) vs Player Attack ({playerTotal} dmg). Enemy wins! Remaining dmg: {remaining}");
                 }
             }
         }
-        
-        private int GetComboIndexForPlayerSlot(int slot, HashSet<int> playerStartSlots)
-        {
-            int index = 1;
-            int checkSlot = slot - 1;
-            while (checkSlot >= 0 && playerStartSlots.Contains(checkSlot))
-            {
-                index++;
-                checkSlot--; // ขยับถอยหลังยาวๆ จนกว่าโซ่คอมโบจะขาด
-            }
-            return index;
-        }
 
+        /// <summary>Puts all remaining clash damage on the first Damage entry and zeroes every other Damage entry.</summary>
+        private static void SetRemainingDamage(List<SimulatedNode> attacks, int remaining)
+        {
+            bool assigned = false;
+            foreach (var a in attacks)
+            {
+                foreach (var entry in a.node.effects)
+                {
+                    if (entry == null || !(entry.effect is DamageEffect)) continue;
+                    entry.value = assigned ? 0 : remaining;
+                    assigned = true;
+                }
+            }
+        }
+        
         /// <summary>
         /// ประมวลผลลัพธ์ของห่วงโซ่คอมโบและฉีดเอฟเฟกต์พิเศษสดๆ กลางอากาศก่อนเข้าลูปสล็อตเวลา
         /// </summary>
@@ -445,31 +451,35 @@ namespace ProjectTimeline.Timeline
             foreach (var wrapper in playerNodes)
             {
                 var node = wrapper.node;
-                if (node.effects == null) continue;
+                if (!node.hasCombo || node.combo == null) continue;
 
-                ComboConditionEffect comboCondition = node.effects.Find(e => e is ComboConditionEffect) as ComboConditionEffect;
+                var combo = node.combo;
+                int chainIndex = ComboChain.GetIndex(node.startSlot, playerStartSlots);
 
-                if (comboCondition != null)
+                if (combo.IsMet(chainIndex))
                 {
-                    int currentComboChainIndex = GetComboIndexForPlayerSlot(node.startSlot, playerStartSlots);
-
-                    if (currentComboChainIndex >= comboCondition.requiredComboCount)
+                    // node is a simulation clone with its own entry copies -> safe to mutate values
+                    foreach (var entry in node.effects)
                     {
-                        int oldValue = node.value;
-                        
-                        node.value = Mathf.RoundToInt(node.value * comboCondition.valueMultiplier) + comboCondition.valueBonus;
-                        
-                        if (comboCondition.extraEffects != null && comboCondition.extraEffects.Count > 0)
+                        if (entry == null || !entry.scaleWithCombo) continue;
+                        int oldValue = entry.value;
+                        entry.value = combo.ScaleValue(entry.value);
+                        logs.Add($"✨ [COMBO] '{node.id}' {entry.effect?.GetType().Name}: {oldValue} -> {entry.value}");
+                    }
+
+                    if (combo.extraEffects != null)
+                    {
+                        foreach (var extra in combo.extraEffects)
                         {
-                            node.effects.AddRange(comboCondition.extraEffects);
+                            if (extra != null) node.effects.Add(extra.Clone());
                         }
+                    }
 
-                        logs.Add($"✨ [COMBO SUCCESS] Card '{node.id}' activated at Combo Chain position {currentComboChainIndex} (Required: {comboCondition.requiredComboCount})! Value scaled: {oldValue} -> {node.value}");
-                    }
-                    else
-                    {
-                        logs.Add($"⚠️ [COMBO CONDITION UNMET] Card '{node.id}' at position {currentComboChainIndex} needs at least position {comboCondition.requiredComboCount} to unleash its inner power.");
-                    }
+                    logs.Add($"✨ [COMBO SUCCESS] Card '{node.id}' activated at chain position {chainIndex} (Required: {combo.requiredComboCount}).");
+                }
+                else
+                {
+                    logs.Add($"⚠️ [COMBO CONDITION UNMET] Card '{node.id}' at position {chainIndex} needs at least position {combo.requiredComboCount}.");
                 }
             }
         }

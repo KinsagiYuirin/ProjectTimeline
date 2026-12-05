@@ -80,7 +80,7 @@ namespace ProjectTimeline.Timeline
                 {
                     displayName = action.sourceId == CharacterID.Player 
                         ? $"Player {action.actionType}" 
-                        : $"Enemy {action.actionType} ({action.value})";
+                        : $"Enemy {action.actionType} ({action.PrimaryValue})";
                 }
 
                 bool playerOwned = action.sourceId == CharacterID.Player;

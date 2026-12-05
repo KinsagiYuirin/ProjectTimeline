@@ -35,52 +35,49 @@ namespace ProjectTimeline.Tests
             return new CharacterData(id.ToString(), id.ToString(), hp, hp, shield);
         }
 
-        protected static CharacterID Opponent(CharacterID id)
+        protected static EffectEntry Entry(CombatEffect effect, int value, bool self = false, bool scaleWithCombo = true)
         {
-            return id == CharacterID.Player ? CharacterID.Enemy : CharacterID.Player;
+            return new EffectEntry(effect, self ? (TargetRule)new SelfTarget() : new OpponentTarget(), value, scaleWithCombo);
         }
 
         private int actionCounter;
 
-        protected ActionNodeData MakeAction(CharacterID source, CharacterID target, int slot, int value, params CombatEffect[] effects)
+        protected ActionNodeData MakeAction(CharacterID source, int slot, params EffectEntry[] entries)
         {
             return new ActionNodeData
             {
                 id = $"{source}_{slot}_{actionCounter++}",
                 sourceId = source,
-                targetId = target,
                 startSlot = slot,
                 effectiveSlot = slot,
-                value = value,
                 isExclusive = true,
-                effects = new List<CombatEffect>(effects)
+                effects = new List<EffectEntry>(entries)
             };
         }
 
         protected ActionNodeData MakeAttack(CharacterID source, int slot, int damage)
-            => MakeAction(source, Opponent(source), slot, damage, CreateSO<DamageEffect>());
+            => MakeAction(source, slot, Entry(new DamageEffect(), damage));
 
         protected ActionNodeData MakeShield(CharacterID source, int slot, int amount)
-            => MakeAction(source, source, slot, amount, CreateSO<ShieldEffect>());
+            => MakeAction(source, slot, Entry(new ShieldEffect(), amount, self: true));
 
         protected ActionNodeData MakeHeal(CharacterID source, int slot, int amount)
-            => MakeAction(source, source, slot, amount, CreateSO<HealEffect>());
+            => MakeAction(source, slot, Entry(new HealEffect(), amount, self: true));
 
         protected ActionNodeData MakeDelay(CharacterID source, int slot, int slots)
-        {
-            var delay = CreateSO<DelayEffect>();
-            delay.isTargetedDelay = false;
-            return MakeAction(source, Opponent(source), slot, slots, delay);
-        }
+            => MakeAction(source, slot, Entry(new DelayEffect { isTargetedDelay = false }, slots));
 
-        protected ComboConditionEffect MakeComboCondition(int requiredCount, float multiplier, int bonus, params CombatEffect[] extraEffects)
+        protected static void SetCombo(ActionNodeData action, int requiredCount, float multiplier, int bonus, int costDiscount = 0, params EffectEntry[] extraEffects)
         {
-            var combo = CreateSO<ComboConditionEffect>();
-            combo.requiredComboCount = requiredCount;
-            combo.valueMultiplier = multiplier;
-            combo.valueBonus = bonus;
-            combo.extraEffects = new List<CombatEffect>(extraEffects);
-            return combo;
+            action.hasCombo = true;
+            action.combo = new ComboRule
+            {
+                requiredComboCount = requiredCount,
+                valueMultiplier = multiplier,
+                valueBonus = bonus,
+                energyCostDiscount = costDiscount,
+                extraEffects = new List<EffectEntry>(extraEffects)
+            };
         }
 
         protected static TimelineModel MakeModel(int playerHp = 50, int enemyHp = 50)

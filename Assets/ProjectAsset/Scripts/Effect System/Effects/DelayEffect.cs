@@ -1,12 +1,15 @@
-using UnityEngine;
+using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace ProjectTimeline.Timeline
 {
     /// <summary>
-    /// Extensible delay effect. Triggers timeline shift on target characters' scheduled actions.
+    /// Shifts the target's scheduled actions on the timeline.
+    /// Non-targeted: shifts every future action of the target by the entry's value.
+    /// Targeted: shifts only the target's actions in the current slot by 1 (filtered by mode).
     /// </summary>
-    [CreateAssetMenu(fileName = "NewDelayEffect", menuName = "Project Timeline/Effects/Delay Effect")]
+    [Serializable]
     public class DelayEffect : CombatEffect
     {
         public override EffectPhase Phase => EffectPhase.Delay;
@@ -17,12 +20,12 @@ namespace ProjectTimeline.Timeline
         public DelayTargetMode delayTargetMode = DelayTargetMode.ByActionType;
 
         public override void Execute(
-            CharacterID sourceId, 
-            CharacterID targetId, 
-            int value, 
-            TimelineModel model, 
-            int slot, 
-            ActionNodeData node, 
+            CharacterID sourceId,
+            CharacterID targetId,
+            int value,
+            TimelineModel model,
+            int slot,
+            ActionNodeData node,
             List<string> logs
         )
         {

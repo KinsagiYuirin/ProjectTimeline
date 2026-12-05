@@ -61,40 +61,21 @@ namespace ProjectTimeline.Timeline
         /// </summary>
         public int CalculateComboIndexForSlot(int targetSlot, List<TimelineActionSetup> currentSetups)
         {
-            if (targetSlot <= 0 || currentSetups == null) return 1; // สล็อตแรกสุดคือนับเป็นลำดับที่ 1 เสมอ
-
-            int comboIndex = 1;
-            int checkSlot = targetSlot - 1;
-
-            // ลูปถอยหลังย้อนดูช่องก่อนหน้าเพื่อนับจำนวนห่วงโซ่ไพ่ที่วางติดกัน
-            while (checkSlot >= 0)
+            var playerSlots = new HashSet<int>();
+            if (currentSetups != null)
             {
-                // ค้นหาว่าในสล็อตก่อนหน้ามีการ์ดของผู้เล่นจองพื้นที่ไว้ไหม
-                bool hasPrecedingCard = currentSetups.Exists(setup => 
-                        setup != null && 
-                        setup.cardBlueprint != null && 
-                        setup.startSlot == checkSlot &&
-                        setup.cardBlueprint.actionBlueprint.sourceId == CharacterID.Player
-                );
-
-                if (hasPrecedingCard)
+                foreach (var setup in currentSetups)
                 {
-                    comboIndex++;
-                    checkSlot--;
-                }
-                else
-                {
-                    break;
+                    if (setup?.cardBlueprint?.actionBlueprint != null &&
+                        setup.cardBlueprint.actionBlueprint.sourceId == CharacterID.Player)
+                    {
+                        playerSlots.Add(setup.startSlot);
+                    }
                 }
             }
-
-            return comboIndex;
+            return ComboChain.GetIndex(targetSlot, playerSlots);
         }
         
-        /// <summary>
-        /// Accepts raw inputs from the Inspector/UI, clones/processes them, distributes them
-        /// into Player and Enemy actions, executes the simulation, and notifies observers.
-        /// </summary>
         public void ProcessAndSimulate(List<CharacterData> baselineInputs, List<TimelineActionSetup> actionSetups, int slot)
         {
             if (Model == null) return;

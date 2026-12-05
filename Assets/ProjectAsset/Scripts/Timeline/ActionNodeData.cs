@@ -5,104 +5,106 @@ using UnityEngine;
 namespace ProjectTimeline.Timeline
 {
     /// <summary>
-    /// Model representation of a timeline action segment.
-    /// Stripped of bloated combo parameters to maximize modularity and performance.
+    /// Model representation of a timeline action (one played card).
+    /// Each <see cref="EffectEntry"/> carries its own value and target.
     /// </summary>
     [Serializable]
     public class ActionNodeData
     {
         public string id;
         public CharacterID sourceId;
-        public CharacterID targetId;
-        public int startSlot; 
-        public int effectiveSlot; 
-        public bool isExclusive; 
-        public int value;
+        public int startSlot;
+        public int effectiveSlot;
+        public bool isExclusive;
         public int energyCost;
 
-        [Header("Modular Action Effects")]
-        public List<CombatEffect> effects = new List<CombatEffect>();
+        [Header("Effects")]
+        public List<EffectEntry> effects = new List<EffectEntry>();
+
+        [Header("Combo")]
+        public bool hasCombo;
+        public ComboRule combo = new ComboRule();
 
         [Header("Speed/Priority Settings")]
         public CardSpeed cardSpeed = CardSpeed.Normal;
 
-        [Header("Identity Flags (Auto-Detected)")]
-        public CardType CardType
-        {
-            get
-            {
-                if (effects != null && effects.Exists(e => e is ComboConditionEffect))
-                {
-                    return CardType.Combo;
-                }
+        public CardType CardType => hasCombo && combo != null ? CardType.Combo : CardType.Normal;
 
-                return CardType.Normal;
-            }
-        }
-
+        /// <summary>Category of the action, from the first Damage/Shield/Delay entry (defaults to Attack).</summary>
         public ActionType actionType
         {
             get
             {
-                if (effects != null && effects.Count > 0)
+                if (effects != null)
                 {
-                    foreach (var effect in effects)
+                    foreach (var entry in effects)
                     {
+                        var effect = entry?.effect;
                         if (effect is DamageEffect) return ActionType.Attack;
                         if (effect is ShieldEffect) return ActionType.Defend;
                         if (effect is DelayEffect) return ActionType.Delay;
                     }
                 }
-                return ActionType.Attack; 
+                return ActionType.Attack;
+            }
+        }
+
+        public bool HasEffect<T>() where T : CombatEffect
+        {
+            return effects != null && effects.Exists(e => e != null && e.effect is T);
+        }
+
+        /// <summary>Sum of values of every entry whose effect is <typeparamref name="T"/>.</summary>
+        public int SumValues<T>() where T : CombatEffect
+        {
+            int total = 0;
+            if (effects == null) return total;
+            foreach (var e in effects)
+            {
+                if (e != null && e.effect is T) total += e.value;
+            }
+            return total;
+        }
+
+        /// <summary>Value of the first valid entry — for compact UI labels.</summary>
+        public int PrimaryValue
+        {
+            get
+            {
+                if (effects == null) return 0;
+                foreach (var e in effects)
+                {
+                    if (e != null && e.effect != null) return e.value;
+                }
+                return 0;
             }
         }
 
         public ActionNodeData() { }
 
-        public ActionNodeData(string id, CharacterID sourceId, CharacterID targetId, int startSlot, ActionType legacyType, int value, bool isExclusive = true)
-        {
-            this.id = id;
-            this.sourceId = sourceId;
-            this.targetId = targetId;
-            this.startSlot = startSlot;
-            this.effectiveSlot = startSlot;
-            this.isExclusive = isExclusive;
-            this.value = value;
-            this.cardSpeed = CardSpeed.Normal;
-
-            switch (legacyType)
-            {
-                case ActionType.Attack:
-                    effects.Add(ScriptableObject.CreateInstance<DamageEffect>());
-                    break;
-                case ActionType.Defend:
-                    effects.Add(ScriptableObject.CreateInstance<ShieldEffect>());
-                    break;
-                case ActionType.Delay:
-                    var delayEffect = ScriptableObject.CreateInstance<DelayEffect>();
-                    delayEffect.isTargetedDelay = false;
-                    effects.Add(delayEffect);
-                    break;
-            }
-        }
-        
+        /// <summary>Copy with independent entry list (safe to mutate entry values on the clone).</summary>
         public ActionNodeData Clone()
         {
             var cloned = new ActionNodeData
             {
                 id = this.id,
                 sourceId = this.sourceId,
-                targetId = this.targetId,
                 startSlot = this.startSlot,
                 effectiveSlot = this.effectiveSlot,
                 isExclusive = this.isExclusive,
-                value = this.value,
                 energyCost = this.energyCost,
+                hasCombo = this.hasCombo,
+                combo = this.combo, // read-only config, shared
                 cardSpeed = this.cardSpeed
             };
+
+            cloned.effects = new List<EffectEntry>();
             if (this.effects != null)
             {
-                cloned.effects = new List<CombatEffect>(this.effects);
+                foreach (var e in this.effects)
+                {
+                    cloned.effects.Add(e?.Clone());
+                }
             }
             return cloned;
         }

@@ -1,23 +1,21 @@
-using UnityEngine;
+using System;
 using System.Collections.Generic;
 
 namespace ProjectTimeline.Timeline
 {
-    /// <summary>
-    /// Extensible card drawing effect. Adds bonus draws to the player for their next planning phase.
-    /// </summary>
-    [CreateAssetMenu(fileName = "NewDrawCardEffect", menuName = "Project Timeline/Effects/Draw Card Effect")]
+    /// <summary>Schedules the entry's value as bonus card draws for the Player next turn.</summary>
+    [Serializable]
     public class DrawCardEffect : CombatEffect
     {
         public override EffectPhase Phase => EffectPhase.Utility;
 
         public override void Execute(
-            CharacterID sourceId, 
-            CharacterID targetId, 
-            int value, 
-            TimelineModel model, 
-            int slot, 
-            ActionNodeData node, 
+            CharacterID sourceId,
+            CharacterID targetId,
+            int value,
+            TimelineModel model,
+            int slot,
+            ActionNodeData node,
             List<string> logs
         )
         {

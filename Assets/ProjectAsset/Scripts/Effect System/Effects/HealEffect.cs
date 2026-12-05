@@ -1,23 +1,22 @@
-using UnityEngine;
+using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace ProjectTimeline.Timeline
 {
-    /// <summary>
-    /// Extensible healing effect. Restores HP to the target character up to their maxHp.
-    /// </summary>
-    [CreateAssetMenu(fileName = "NewHealEffect", menuName = "Project Timeline/Effects/Heal Effect")]
+    /// <summary>Restores the entry's value as HP to each target, capped at maxHp.</summary>
+    [Serializable]
     public class HealEffect : CombatEffect
     {
         public override EffectPhase Phase => EffectPhase.Utility;
 
         public override void Execute(
-            CharacterID sourceId, 
-            CharacterID targetId, 
-            int value, 
-            TimelineModel model, 
-            int slot, 
-            ActionNodeData node, 
+            CharacterID sourceId,
+            CharacterID targetId,
+            int value,
+            TimelineModel model,
+            int slot,
+            ActionNodeData node,
             List<string> logs
         )
         {
