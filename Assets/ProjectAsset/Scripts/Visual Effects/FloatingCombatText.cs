@@ -79,7 +79,7 @@ namespace ProjectTimeline.VisualEffects
         /// </summary>
         public void SetupDamage(int amount, bool isCrit = false)
         {
-            string content = isCrit ? $"<size=120%>💥 {amount}!</size>" : $"{amount}";
+            string content = isCrit ? $"<size=120%>{amount}!</size>" : $"{amount}";
             Color color = isCrit ? critDamageColor : normalDamageColor;
             float scale = isCrit ? 1.4f : 1.0f;
             Setup(content, color, scale);
@@ -90,7 +90,7 @@ namespace ProjectTimeline.VisualEffects
         /// </summary>
         public void SetupShield(int amount)
         {
-            string content = $"+{amount} 🛡️";
+            string content = $"+{amount}";
             Setup(content, shieldColor, 1.05f);
         }
 
@@ -100,8 +100,8 @@ namespace ProjectTimeline.VisualEffects
         public void SetupClash(int offsetAmount = 0)
         {
             string content = offsetAmount > 0 
-                ? $"<size=125%>⚔️ CLASH!</size>\n<size=80%>(-{offsetAmount})</size>" 
-                : "<size=125%>⚔️ CLASH!</size>";
+                ? $"<size=125%>CLASH!</size>\n<size=80%>(-{offsetAmount})</size>" 
+                : "<size=125%>CLASH!</size>";
             Setup(content, clashColor, 1.35f, defaultDuration * 1.15f);
         }
 
@@ -110,7 +110,7 @@ namespace ProjectTimeline.VisualEffects
         /// </summary>
         public void SetupHeal(int amount)
         {
-            string content = $"+{amount} 💚";
+            string content = $"+{amount}";
             Setup(content, healColor, 1.1f);
         }
 
@@ -120,7 +120,7 @@ namespace ProjectTimeline.VisualEffects
         public void SetupStatus(string statusName, Color? customColor = null)
         {
             Color color = customColor ?? statusDefaultColor;
-            Setup($"✨ {statusName}", color, 1.1f);
+            Setup(statusName, color, 1.1f);
         }
 
         /// <summary>
