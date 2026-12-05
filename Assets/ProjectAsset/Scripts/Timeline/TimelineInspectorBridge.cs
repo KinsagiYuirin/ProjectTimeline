@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using ProjectAsset.Scripts.Util;
+using ProjectTimeline.VisualEffects;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -318,16 +319,45 @@ namespace ProjectTimeline.Timeline
         }
 
         /// <summary>
-        /// Scans all simulated actions and triggers color flashes for combatants acting in the target slot.
+        /// Scans all simulated actions and triggers color flashes, floating combat texts, and camera shake.
         /// </summary>
         private void TriggerActiveSlotFlashes()
         {
             if (viewModel == null || viewModel.Model == null) return;
 
             var simActions = viewModel.Model.simulatedActions;
+
+            // 1. Check for Clash resolution in the active slot (Player Attack vs Enemy Attack)
+            bool hasPlayerAttack = false;
+            bool hasEnemyAttack = false;
+            foreach (var act in simActions)
+            {
+                if (act.effectiveSlot == targetScrubSlot && act.effects != null && act.effects.Exists(e => e is DamageEffect))
+                {
+                    if (act.sourceId == CharacterID.Player) hasPlayerAttack = true;
+                    if (act.sourceId == CharacterID.Enemy) hasEnemyAttack = true;
+                }
+            }
+
+            if (hasPlayerAttack && hasEnemyAttack)
+            {
+                Vector3 clashPos = Vector3.zero;
+                if (playerSpriteRenderer != null && enemySpriteRenderer != null)
+                {
+                    clashPos = Vector3.Lerp(playerSpriteRenderer.transform.position, enemySpriteRenderer.transform.position, 0.5f) + Vector3.up * 0.5f;
+                }
+                else if (playerSpriteRenderer != null)
+                {
+                    clashPos = playerSpriteRenderer.transform.position + Vector3.right * 1.5f;
+                }
+                FloatingTextManager.SpawnClash(clashPos);
+                CameraShakeManager.ShakeHeavy();
+            }
+
+            // 2. Process individual actions and custom effects
             foreach (var action in simActions)
             {
-                // Only flash for actions that resolve at the currently active scrub slot
+                // Only trigger visual effects for actions resolving at the currently active scrub slot
                 if (action.effectiveSlot == targetScrubSlot)
                 {
                     SpriteRenderer sourceSR = GetSpriteRenderer(action.sourceId);
@@ -343,15 +373,30 @@ namespace ProjectTimeline.Timeline
                                 TriggerFlash(sourceSR, attackFlashColor);
                                 TriggerFlash(targetSR, damageFlashColor);
                                 
-                                if (statusIconPrefab != null && targetSR != null)
+                                if (targetSR != null)
                                 {
-                                    var popupObj = Instantiate(damagePopupPrefab, targetSR.transform.position + Vector3.up, Quaternion.identity);
-                                    popupObj.GetComponent<DamagePopup>().Setup(action.value);
+                                    bool isHeavyHit = action.value >= 15;
+                                    FloatingTextManager.SpawnDamage(targetSR.transform.position + Vector3.up * 0.8f, action.value, isHeavyHit);
+                                    if (!hasPlayerAttack || !hasEnemyAttack)
+                                    {
+                                        if (isHeavyHit) CameraShakeManager.ShakeMedium();
+                                        else CameraShakeManager.ShakeLight();
+                                    }
+                                }
+                                else if (damagePopupPrefab != null)
+                                {
+                                    Vector3 spawnPos = sourceSR != null ? sourceSR.transform.position + Vector3.up : Vector3.zero;
+                                    var popupObj = Instantiate(damagePopupPrefab, spawnPos, Quaternion.identity);
+                                    popupObj.GetComponent<DamagePopup>()?.Setup(action.value);
                                 }
                             }
                             else if (effect is ShieldEffect)
                             {
                                 TriggerFlash(targetSR, shieldFlashColor);
+                                if (targetSR != null)
+                                {
+                                    FloatingTextManager.SpawnShield(targetSR.transform.position + Vector3.up * 0.8f, action.value);
+                                }
                             }
                             else if (effect is DelayEffect)
                             {
@@ -359,11 +404,20 @@ namespace ProjectTimeline.Timeline
                             }
                             else if (effect is HealEffect)
                             {
-                                TriggerFlash(targetSR, shieldFlashColor); // Heal uses shield flash as positive feedback
+                                TriggerFlash(targetSR, shieldFlashColor);
+                                if (targetSR != null)
+                                {
+                                    FloatingTextManager.SpawnHeal(targetSR.transform.position + Vector3.up * 0.8f, action.value);
+                                }
                             }
-                            else if (effect is ApplyStatusEffect)
+                            else if (effect is ApplyStatusEffect applyStatus)
                             {
-                                TriggerFlash(targetSR, delayFlashColor); // Status uses delay yellow flash
+                                TriggerFlash(targetSR, delayFlashColor);
+                                if (targetSR != null)
+                                {
+                                    string statusName = applyStatus.status != null ? applyStatus.status.displayName : "STATUS";
+                                    FloatingTextManager.SpawnStatus(targetSR.transform.position + Vector3.up * 0.8f, statusName);
+                                }
                             }
                         }
                     }
@@ -373,20 +427,37 @@ namespace ProjectTimeline.Timeline
                         switch (action.actionType)
                         {
                             case ActionType.Attack:
-                                // Source flashes attack color, target flashes damage color
                                 TriggerFlash(sourceSR, attackFlashColor);
                                 TriggerFlash(targetSR, damageFlashColor);
+                                if (targetSR != null)
+                                {
+                                    FloatingTextManager.SpawnDamage(targetSR.transform.position + Vector3.up * 0.8f, action.value);
+                                    CameraShakeManager.ShakeLight();
+                                }
                                 break;
                             case ActionType.Defend:
-                                // Target receives shield block color
                                 TriggerFlash(targetSR, shieldFlashColor);
+                                if (targetSR != null)
+                                {
+                                    FloatingTextManager.SpawnShield(targetSR.transform.position + Vector3.up * 0.8f, action.value);
+                                }
                                 break;
                             case ActionType.Delay:
-                                // Target receives delay yellow flash
                                 TriggerFlash(targetSR, delayFlashColor);
                                 break;
                         }
                     }
+                }
+            }
+
+            // 3. Pulse the active slot visualizer if Slot Juice is attached
+            if (playerSlotVisualizers != null && targetScrubSlot >= 0 && targetScrubSlot < playerSlotVisualizers.Count)
+            {
+                var slotVis = playerSlotVisualizers[targetScrubSlot];
+                if (slotVis != null)
+                {
+                    var juice = slotVis.GetComponent<TimelineSlotVisualJuice>();
+                    if (juice != null) juice.TriggerExecutionPulse();
                 }
             }
         }

@@ -1,3 +1,4 @@
+using ProjectTimeline.VisualEffects;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -19,8 +20,12 @@ namespace ProjectTimeline.Timeline
         [Tooltip("Reference to the gameplay card view manager driving the deck/hand UI.")]
         private GameplayCardViewManager viewManager;
 
+        private TimelineSlotVisualJuice _slotJuice;
+
         private void Awake()
         {
+            _slotJuice = GetComponent<TimelineSlotVisualJuice>();
+
             // Auto-discover the view manager in the scene if not explicitly assigned
             if (viewManager == null)
             {
@@ -37,6 +42,8 @@ namespace ProjectTimeline.Timeline
         /// </summary>
         public void OnDrop(PointerEventData eventData)
         {
+            if (_slotJuice != null) _slotJuice.SetHoverState(false);
+
             if (eventData == null || eventData.pointerDrag == null) return;
 
             // Attempt to retrieve the card item script from the dragged object
@@ -79,6 +86,9 @@ namespace ProjectTimeline.Timeline
                         timeline.playerActions
                     );
                     draggedCard.UpdateCostDisplay(netCost);
+
+                    bool canAfford = presenter.CurrentEnergy >= netCost;
+                    if (_slotJuice != null) _slotJuice.SetHoverState(true, canAfford);
                 }
             }
         }
@@ -89,6 +99,8 @@ namespace ProjectTimeline.Timeline
         /// </summary>
         public void OnPointerExit(PointerEventData eventData)
         {
+            if (_slotJuice != null) _slotJuice.SetHoverState(false);
+
             if (eventData == null || eventData.pointerDrag == null) return;
 
             GameplayCardItem draggedCard = eventData.pointerDrag.GetComponent<GameplayCardItem>();
