@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using TMPro;
-using DG.Tweening; // เรียกใช้งานขุมพลัง DOTween
+using PrimeTween;
 
 namespace ProjectTimeline.Timeline
 {
@@ -95,8 +95,8 @@ namespace ProjectTimeline.Timeline
                 canvasGroup.alpha = 0.75f;
             }
 
-            transform.DOKill();
-            transform.DOScale(originalScale * hoverScaleFactor, tweenDuration);
+            Tween.StopAll(transform);
+            Tween.Scale(transform, originalScale * hoverScaleFactor, tweenDuration);
         }
 
         public void OnDrag(PointerEventData eventData)
@@ -161,8 +161,7 @@ namespace ProjectTimeline.Timeline
         {
             if (originalParent != null)
             {
-                transform.DOKill();
-                if (rectTransform != null) rectTransform.DOKill();
+                Tween.StopAll(transform); // RectTransform is the same object -> covers both
 
                 transform.SetParent(originalParent, false);
                 transform.SetSiblingIndex(originalSiblingIndex);
@@ -191,13 +190,12 @@ namespace ProjectTimeline.Timeline
 
             ResetOtherCardsInHand();
 
-            transform.DOKill();
-            transform.DOScale(originalScale * hoverScaleFactor, tweenDuration).SetEase(Ease.OutQuad);
+            Tween.StopAll(transform);
+            Tween.Scale(transform, originalScale * hoverScaleFactor, tweenDuration, Ease.OutQuad);
             
             if (rectTransform != null)
             {
-                rectTransform.DOKill();
-                rectTransform.DOAnchorPosY(hoverYOffset, tweenDuration).SetEase(Ease.OutQuad);
+                Tween.UIAnchoredPositionY(rectTransform, hoverYOffset, tweenDuration, Ease.OutQuad);
             }
         }
 
@@ -210,13 +208,12 @@ namespace ProjectTimeline.Timeline
 
         public void ForceResetVisuals()
         {
-            transform.DOKill();
-            transform.DOScale(originalScale, tweenDuration).SetEase(Ease.OutQuad);
+            Tween.StopAll(transform);
+            Tween.Scale(transform, originalScale, tweenDuration, Ease.OutQuad);
 
             if (rectTransform != null)
             {
-                rectTransform.DOKill();
-                rectTransform.DOAnchorPosY(0f, tweenDuration).SetEase(Ease.OutQuad);
+                Tween.UIAnchoredPositionY(rectTransform, 0f, tweenDuration, Ease.OutQuad);
             }
         }
 

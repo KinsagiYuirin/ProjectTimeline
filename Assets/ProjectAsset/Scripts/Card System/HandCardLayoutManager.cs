@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
-using DG.Tweening;
+using PrimeTween;
 
 namespace ProjectTimeline.Timeline
 {
@@ -86,7 +86,7 @@ namespace ProjectTimeline.Timeline
 
             float startX = -((cardCount - 1) * spacing) / 2f;
 
-            // 3. สั่งยิงแอนิเมชัน DOTween ส่งไพ่ร่อนเข้าตำแหน่งพิกัดที่แท้จริง
+            // 3. สั่งยิงแอนิเมชัน PrimeTween ส่งไพ่ร่อนเข้าตำแหน่งพิกัดที่แท้จริง
             for (int i = 0; i < cardCount; i++)
             {
                 GameplayCardItem card = currentActiveCards[i];
@@ -96,10 +96,10 @@ namespace ProjectTimeline.Timeline
                 if (cardRect != null)
                 {
                     // เคลียร์ทวีนเก่าออกให้สะอาด ป้องกันการแย่งพิกัดสลับไปมาในเฟรมเดียวกัน
-                    cardRect.DOKill();
+                    Tween.StopAll(cardRect);
                     
                     // บังคับวิ่งเข้าหาพิกัด Target X และล็อกค่าพิกัด Y ไว้ที่ 0f เสมอเพื่อความเสถียร
-                    cardRect.DOAnchorPos(new Vector2(targetX, 0f), tweenDuration).SetEase(tweenEase);
+                    Tween.UIAnchoredPosition(cardRect, new Vector2(targetX, 0f), tweenDuration, tweenEase);
                 }
             }
         }
