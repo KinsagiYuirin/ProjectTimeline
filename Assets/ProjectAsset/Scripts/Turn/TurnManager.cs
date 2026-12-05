@@ -273,7 +273,9 @@ namespace ProjectTimeline.Timeline
 
                 // Drive the bridge to simulate and render up to this slot
                 timelineBridge.targetScrubSlot = slot;
+                timelineBridge.playCombatFeedback = true;  // hit feedback only while the turn is playing
                 timelineBridge.SyncAndRunSimulation();
+                timelineBridge.playCombatFeedback = false;
 
                 // ── Mid-loop win/loss evaluation ──────────────────────────────
                 if (model.simulatedCharacters.TryGetValue(CharacterID.Enemy, out CharacterData enemyState))

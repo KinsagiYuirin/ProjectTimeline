@@ -33,6 +33,12 @@ namespace ProjectTimeline.Timeline
         [Tooltip("Scrub the timeline playhead to preview the combat outcome up to this slot index.")]
         public int targetScrubSlot = 1;
 
+        /// <summary>
+        /// When false, simulation only updates numbers/UI (planning preview) without hit feedback
+        /// (flash, floating text, camera shake, slot pulse). TurnManager enables it per slot while executing.
+        /// </summary>
+        [System.NonSerialized] public bool playCombatFeedback = false;
+
         [Header("Runtime UI Bindings")]
         [SerializeField] private Slider playheadSlider;
         [Space]
@@ -323,6 +329,7 @@ namespace ProjectTimeline.Timeline
         /// </summary>
         private void TriggerActiveSlotFlashes()
         {
+            if (!playCombatFeedback) return;
             if (viewModel == null || viewModel.Model == null) return;
 
             var model = viewModel.Model;
