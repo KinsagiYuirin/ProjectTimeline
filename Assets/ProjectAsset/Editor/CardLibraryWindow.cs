@@ -52,6 +52,13 @@ namespace ProjectTimeline.EditorTools
         private bool resizingSplit;
         private bool deleteRequested, closeRequested;
 
+        // Simulate panel
+        [SerializeField] private CardSimulation.Settings simSettings = new CardSimulation.Settings();
+        [SerializeField] private bool simFoldout = true, simLogFoldout;
+        private CardSimulation.Result simResult;
+        private List<CardSimulation.Result> simTable;
+        private Vector2 simLogScroll;
+
         private GUIStyle cellStyle, rowEven, rowSelected;
 
         [MenuItem("Tools/Project Timeline/Card Library")]
@@ -352,9 +359,121 @@ namespace ProjectTimeline.EditorTools
                 selectedEditor.OnInspectorGUI();
                 EditorGUIUtility.labelWidth = 0;
             }
+
+            DrawSimulatePanel(rect.width);
             EditorGUILayout.EndScrollView();
 
             GUILayout.EndArea();
+        }
+
+        // ── Simulate ────────────────────────────────────────────────────
+
+        private void DrawSimulatePanel(float width)
+        {
+            EditorGUILayout.Space(10);
+            var bar = EditorGUILayout.GetControlRect(false, 1);
+            EditorGUI.DrawRect(bar, new Color(0, 0, 0, 0.35f));
+            simFoldout = EditorGUILayout.Foldout(simFoldout, "Simulate", true, EditorStyles.foldoutHeader);
+            if (!simFoldout || selected == null) return;
+
+            // Recompute on Layout only so Layout and Repaint draw identical controls (live updates while editing)
+            if (Event.current.type == EventType.Layout || simResult == null)
+            {
+                simResult = CardSimulation.Run(selected, simSettings);
+                simTable = CardSimulation.RunAllComboPositions(selected, simSettings);
+            }
+            if (simResult == null) { EditorGUILayout.HelpBox("Card has no action blueprint.", MessageType.Info); return; }
+
+            EditorGUIUtility.labelWidth = Mathf.Min(150f, width * 0.4f);
+            var s = simSettings;
+            string ownerName = selected.actionBlueprint.sourceId.ToString();
+            string oppName = TargetRule.OpponentOf(selected.actionBlueprint.sourceId).ToString();
+
+            EditorGUILayout.LabelField("Scenario", EditorStyles.boldLabel);
+            s.comboPosition = EditorGUILayout.IntSlider(new GUIContent("Combo Position", "This card is the Nth card in a row"), s.comboPosition, 1, TimelineModel.TIMELINE_SLOTS);
+            s.slot = EditorGUILayout.IntSlider("Slot", s.slot, 0, TimelineModel.TIMELINE_SLOTS - 1);
+            if (CardSimulation.EffectiveSlot(s) != s.slot)
+                EditorGUILayout.HelpBox($"Combo position {s.comboPosition} needs slot ≥ {s.comboPosition - 1}; using slot {CardSimulation.EffectiveSlot(s)}.", MessageType.None);
+            s.opponentAttackSameSlot = Mathf.Max(0, EditorGUILayout.IntField(new GUIContent($"{oppName} Attack (Clash)", "Damage the other side deals in the same slot. 0 = no Clash"), s.opponentAttackSameSlot));
+            DrawFighter($"{ownerName} (card owner)", s.owner);
+            DrawFighter(oppName, s.opponent);
+
+            var r = simResult;
+            EditorGUILayout.Space(4);
+            EditorGUILayout.LabelField("Result", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Cost", r.finalCost == r.baseCost ? r.baseCost.ToString() : $"{r.baseCost} → {r.finalCost}");
+            EditorGUILayout.LabelField("Rules met", r.rulesMet.Count == 0 ? "-" : string.Join("\n", r.rulesMet),
+                EditorStyles.wordWrappedLabel);
+
+            if (r.cancelled) EditorGUILayout.HelpBox("Card was pushed off the timeline (cancelled).", MessageType.Warning);
+            foreach (var e in r.entries)
+            {
+                string v = e.baseValue == e.finalValue ? e.finalValue.ToString() : $"{e.baseValue} → {e.finalValue}";
+                EditorGUILayout.LabelField((e.isExtra ? "+ " : "") + e.label, v);
+            }
+            if (!string.IsNullOrEmpty(r.clash)) EditorGUILayout.LabelField("Clash", r.clash.Replace("⚔️ [CLASH] ", ""), EditorStyles.wordWrappedLabel);
+
+            EditorGUILayout.LabelField(ownerName, FighterDelta(r.ownerBefore, r.ownerAfter));
+            EditorGUILayout.LabelField(oppName, FighterDelta(r.opponentBefore, r.opponentAfter));
+            if (r.bonusDraw > 0 || r.bonusEnergy > 0)
+                EditorGUILayout.LabelField("Next turn", $"draw +{r.bonusDraw}, energy +{r.bonusEnergy}");
+
+            // Compare every combo position
+            EditorGUILayout.Space(4);
+            EditorGUILayout.LabelField("By Combo Position", EditorStyles.boldLabel);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Label("Pos", EditorStyles.miniBoldLabel, GUILayout.Width(30));
+                GUILayout.Label("Cost", EditorStyles.miniBoldLabel, GUILayout.Width(36));
+                GUILayout.Label($"Dmg→{oppName}", EditorStyles.miniBoldLabel, GUILayout.Width(80));
+                GUILayout.Label("Rules met", EditorStyles.miniBoldLabel);
+            }
+            foreach (var row in simTable)
+            {
+                bool current = row.comboPosition == r.comboPosition;
+                var style = current ? EditorStyles.boldLabel : EditorStyles.label;
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.Label(row.comboPosition.ToString(), style, GUILayout.Width(30));
+                    GUILayout.Label(row.finalCost.ToString(), style, GUILayout.Width(36));
+                    GUILayout.Label(row.DamageToOpponent.ToString(), style, GUILayout.Width(80));
+                    GUILayout.Label(row.rulesMet.Count == 0 ? "-" : string.Join(" | ", row.rulesMet), style);
+                }
+            }
+
+            simLogFoldout = EditorGUILayout.Foldout(simLogFoldout, "Log", true);
+            if (simLogFoldout)
+            {
+                simLogScroll = EditorGUILayout.BeginScrollView(simLogScroll, GUILayout.Height(160));
+                EditorGUILayout.TextArea(string.Join("\n", r.log), EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.EndScrollView();
+            }
+            EditorGUIUtility.labelWidth = 0;
+        }
+
+        private static void DrawFighter(string title, CardSimulation.FighterSetup f)
+        {
+            EditorGUILayout.LabelField(title, EditorStyles.miniBoldLabel);
+            using (new EditorGUI.IndentLevelScope())
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    f.hp = Mathf.Max(1, EditorGUILayout.IntField("HP", f.hp));
+                    f.shield = Mathf.Max(0, EditorGUILayout.IntField("Shield", f.shield));
+                }
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    f.weak = EditorGUILayout.ToggleLeft("Weak", f.weak, GUILayout.Width(80));
+                    f.vulnerable = EditorGUILayout.ToggleLeft("Vulnerable", f.vulnerable);
+                }
+            }
+        }
+
+        private static string FighterDelta(CharacterData before, CharacterData after)
+        {
+            string hp = before.currentHp == after.currentHp ? $"HP {after.currentHp}" : $"HP {before.currentHp} → {after.currentHp}";
+            string sh = before.shield == after.shield ? $"Shield {after.shield}" : $"Shield {before.shield} → {after.shield}";
+            return $"{hp}   {sh}";
         }
     }
 }
