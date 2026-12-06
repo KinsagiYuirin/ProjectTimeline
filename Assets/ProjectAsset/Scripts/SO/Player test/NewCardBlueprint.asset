@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a838f6b64a5e1f42ad22fe5a31be941, type: 3}
   m_Name: NewCardBlueprint
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.CardDataBlueprint
-  cardId: 1
+  cardId: 3
   cardName: Go Start
   cardDescription: Attack 10 Damage
   energyCost: 1
