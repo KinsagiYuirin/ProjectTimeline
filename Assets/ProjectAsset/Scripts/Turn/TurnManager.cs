@@ -150,16 +150,12 @@ namespace ProjectTimeline.Timeline
                 }
             }
 
-            // Snapshot results BEFORE the playhead reset re-simulates slot 0 and overwrites them
             var finalStates = new Dictionary<CharacterID, CharacterData>();
             foreach (var kvp in model.simulatedCharacters) finalStates[kvp.Key] = kvp.Value.Clone();
-            int finalBonusDraw = model.bonusDrawNextTurn;
-            int finalBonusEnergy = model.bonusEnergyNextTurn;
 
+            // Slide the playhead back visually only: no re-simulation, so the HUD keeps the final
+            // results instead of replaying earlier slots. The commit then re-simulates slot 0 on the new baseline.
             yield return SmoothResetPlayheadRoutine();
-
-            model.bonusDrawNextTurn = finalBonusDraw;
-            model.bonusEnergyNextTurn = finalBonusEnergy;
 
             commitService.Commit(finalStates);
             SetPhase(TurnPhase.Planning);
@@ -182,26 +178,24 @@ namespace ProjectTimeline.Timeline
             activeExecution = null;
         }
 
-        /// <summary>Slides the playhead slider back to slot 0 (snaps when the duration is 0).</summary>
+        /// <summary>
+        /// Slides the playhead slider back to slot 0 without notifying listeners (purely visual).
+        /// Snaps when the duration is 0.
+        /// </summary>
         private IEnumerator SmoothResetPlayheadRoutine()
         {
             Slider slider = bridge.PlayheadSlider;
+            if (slider == null) yield break;
 
-            if (slider != null && playheadResetDuration > 0f)
+            float startValue = slider.value;
+            float elapsed = 0f;
+            while (elapsed < playheadResetDuration)
             {
-                float startValue = slider.value;
-                float elapsed = 0f;
-                while (elapsed < playheadResetDuration)
-                {
-                    elapsed += Time.deltaTime;
-                    slider.value = Mathf.Lerp(startValue, 0f, Mathf.SmoothStep(0f, 1f, elapsed / playheadResetDuration));
-                    yield return null;
-                }
-                slider.value = 0f;
+                elapsed += Time.deltaTime;
+                slider.SetValueWithoutNotify(Mathf.Lerp(startValue, 0f, Mathf.SmoothStep(0f, 1f, elapsed / playheadResetDuration)));
+                yield return null;
             }
-
-            bridge.targetScrubSlot = 0;
-            bridge.SyncAndRunSimulation();
+            slider.SetValueWithoutNotify(0f);
         }
 
         // ── Phase / UI lock ─────────────────────────────────────────────

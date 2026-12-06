@@ -78,6 +78,9 @@ namespace ProjectTimeline.Timeline
         public List<CardDataBlueprint> fallbackCardPool = new List<CardDataBlueprint>();
 
         [Header("Boss Phases")]
+        [Tooltip("Name shown for the base phase (before any phase below is entered).")]
+        public string basePhaseName = "Phase 1";
+
         [Tooltip("Ordered from highest to lowest HP threshold. Rules/fallback above are the base phase.")]
         public List<BossPhase> phases = new List<BossPhase>();
 
@@ -88,6 +91,9 @@ namespace ProjectTimeline.Timeline
                 if (phases[i] != null && phases[i].rules != null && phases[i].rules.Count > 0) return phases[i].rules;
             return rules;
         }
+
+        public string GetPhaseName(int phaseIndex)
+            => phaseIndex >= 0 && phaseIndex < phases.Count && phases[phaseIndex] != null ? phases[phaseIndex].phaseName : basePhaseName;
 
         /// <summary>Fallback pool for a phase index (-1 = base), inheriting like <see cref="GetRules"/>.</summary>
         public List<CardDataBlueprint> GetFallback(int phaseIndex)

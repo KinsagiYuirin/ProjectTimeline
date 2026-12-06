@@ -103,6 +103,10 @@ namespace ProjectTimeline.Tests
 
             foreach (var slot in FindAllInScene<TimelineSlotUI>()) Assert.IsNotNull(Get(slot, "viewManager"), slot.name);
             foreach (var vis in FindAllInScene<TimelineSlotVisualizer>()) Assert.IsNotNull(Get(vis, "resolver"), vis.name);
+
+            var phaseLabel = FindInScene<BossPhaseLabel>();
+            Assert.IsNotNull(phaseLabel, "enemy HUD has a boss phase label");
+            Assert.IsNotNull(Get(phaseLabel, "enemyAI"));
         }
 
         [Test]

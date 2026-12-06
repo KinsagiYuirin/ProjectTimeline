@@ -28,6 +28,20 @@ namespace ProjectTimeline.Timeline
         /// <summary>-1 = base behaviour, otherwise index into the profile's phases.</summary>
         public int CurrentPhaseIndex => phaseTracker.CurrentIndex;
 
+        /// <summary>True when the profile defines at least one phase besides the base one.</summary>
+        public bool HasPhases => aiProfile != null && aiProfile.phases != null && aiProfile.phases.Count > 0;
+
+        /// <summary>Total phases including the base one.</summary>
+        public int PhaseCount => HasPhases ? aiProfile.phases.Count + 1 : 1;
+
+        /// <summary>1-based number of the current phase.</summary>
+        public int CurrentPhaseNumber => phaseTracker.CurrentIndex + 2;
+
+        public string CurrentPhaseName => aiProfile == null ? "" : aiProfile.GetPhaseName(phaseTracker.CurrentIndex);
+
+        /// <summary>Raised after the boss enters a phase (C# side, for UI).</summary>
+        public event Action PhaseChanged;
+
         [Inject]
         public void Construct(TimelineInspectorBridge timelineBridge, TurnState turnState)
         {
@@ -143,6 +157,7 @@ namespace ProjectTimeline.Timeline
                 timelineBridge.Announce(CharacterID.Enemy, phase.phaseName);
                 OnPhaseEntered?.Invoke(phase.phaseName);
             }
+            PhaseChanged?.Invoke();
 
             if (persistent != null) model.baselineCharacters[CharacterID.Enemy] = persistent.Clone();
         }

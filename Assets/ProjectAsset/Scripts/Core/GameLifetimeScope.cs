@@ -45,6 +45,7 @@ namespace ProjectTimeline.Timeline
             {
                 foreach (var slot in root.GetComponentsInChildren<TimelineSlotUI>(true)) resolver.Inject(slot);
                 foreach (var vis in root.GetComponentsInChildren<TimelineSlotVisualizer>(true)) resolver.Inject(vis);
+                foreach (var label in root.GetComponentsInChildren<BossPhaseLabel>(true)) resolver.Inject(label);
             }
         }
     }

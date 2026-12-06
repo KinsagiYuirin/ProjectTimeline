@@ -84,6 +84,17 @@ namespace ProjectTimeline.Tests
             Assert.AreSame(profile.fallbackCardPool, profile.GetFallback(1));
         }
 
+        [Test]
+        public void PhaseNames_AndLabelFormat()
+        {
+            var profile = Profile(new BossPhase { phaseName = "Enraged", enterAtHpRatio = 0.5f });
+            profile.basePhaseName = "Calm";
+
+            Assert.AreEqual("Calm", profile.GetPhaseName(-1));
+            Assert.AreEqual("Enraged", profile.GetPhaseName(0));
+            Assert.AreEqual("Enraged (2/2)", BossPhaseLabel.Format("{2} ({0}/{1})", 2, 2, "Enraged"));
+        }
+
         // ── Rule conditions ─────────────────────────────────────────────
 
         private TimelineModel ModelWithCard(CardCondition condition, out ActionNodeData card, int enemyHp = 50)
