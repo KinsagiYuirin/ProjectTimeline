@@ -107,6 +107,12 @@ namespace ProjectTimeline.Timeline
             viewModel.OnTimelineUpdated += OnTimelineSimulationUpdated;
         }
 
+        /// <summary>Floating label above a combatant (play mode only).</summary>
+        public void Announce(CharacterID who, string label)
+        {
+            if (Application.isPlaying) feedback.Announce(who, label, floatingText);
+        }
+
         // ── Simulation ──────────────────────────────────────────────────
 
         /// <summary>Syncs the Inspector lists into the model and simulates up to the playhead.</summary>

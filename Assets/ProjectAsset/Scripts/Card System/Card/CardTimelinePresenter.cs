@@ -104,16 +104,16 @@ namespace ProjectTimeline.Timeline
         /// Net cost of a card blueprint placed at targetSlot: base cost minus the combo discount
         /// of every card rule met at that chain position (never below 0).
         /// </summary>
-        public int CalculateBlueprintRuntimeCost(CardDataBlueprint blueprint, int targetSlot, List<ActionNodeData> playerActions)
+        public int CalculateBlueprintRuntimeCost(CardDataBlueprint blueprint, int targetSlot, List<ActionNodeData> playerActions, TimelineModel model = null)
         {
             if (blueprint == null) return 0;
-            return ApplyComboDiscount(blueprint.energyCost, blueprint.actionBlueprint, targetSlot, playerActions);
+            return ApplyComboDiscount(blueprint.energyCost, blueprint.actionBlueprint, targetSlot, playerActions, model);
         }
 
         /// <summary>
         /// Net cost of an action already on the board (uses its blueprint's base cost when known).
         /// </summary>
-        public int CalculateActionRuntimeCost(ActionNodeData action, int targetSlot, List<ActionNodeData> playerActions)
+        public int CalculateActionRuntimeCost(ActionNodeData action, int targetSlot, List<ActionNodeData> playerActions, TimelineModel model = null)
         {
             if (action == null) return 0;
 
@@ -122,10 +122,10 @@ namespace ProjectTimeline.Timeline
             if (blueprint != null) baseCost = blueprint.energyCost;
 
             ActionNodeData rulesSource = (action.rules != null && action.rules.Count > 0) ? action : blueprint?.actionBlueprint;
-            return ApplyComboDiscount(baseCost, rulesSource, targetSlot, playerActions);
+            return ApplyComboDiscount(baseCost, rulesSource, targetSlot, playerActions, model);
         }
 
-        private static int ApplyComboDiscount(int baseCost, ActionNodeData node, int targetSlot, List<ActionNodeData> playerActions)
+        private static int ApplyComboDiscount(int baseCost, ActionNodeData node, int targetSlot, List<ActionNodeData> playerActions, TimelineModel model)
         {
             if (node == null || node.rules == null || node.rules.Count == 0) return baseCost;
 
@@ -133,7 +133,7 @@ namespace ProjectTimeline.Timeline
             {
                 comboChainIndex = ComboChain.GetIndex(targetSlot, playerActions),
                 sourceId = node.sourceId,
-                model = null
+                model = model
             };
             var met = new List<ConditionalRule>();
             ConditionalRule.CollectMet(node.rules, ctx, met);
@@ -163,7 +163,7 @@ namespace ProjectTimeline.Timeline
             if (!cardInHand) return false;
 
             // 🎯 จุดปรับปรุงที่ 1: ตรวจเช็กพลังงานขั้นต่ำอิงจากราคาสุทธิที่หักส่วนลดคอมโบแล้ว (ทำให้การ์ดร่ายแพงๆ วางลงช่องได้แม้พลังงานจริงจะเหลือน้อย!)
-            int calculatedCost = CalculateBlueprintRuntimeCost(card.blueprint, targetSlot, timeline.playerActions);
+            int calculatedCost = CalculateBlueprintRuntimeCost(card.blueprint, targetSlot, timeline.playerActions, timeline);
             if (CurrentEnergy < calculatedCost)
             {
                 UnityEngine.Debug.LogWarning($"[Presenter] พลังงานไม่พอรำการ์ดใบนี้! (ราคาคอมโบสุทธิ: {calculatedCost}, พลังงานปัจจุบัน: {CurrentEnergy})");
@@ -250,7 +250,7 @@ namespace ProjectTimeline.Timeline
             // 2. วิ่งลูปคำนวณราคาสุทธิของแต่ละใบย้อนหลังเพื่อสรุปยอดพลังงานรวมคงเหลือสุทธิ
             foreach (var action in sortedActions)
             {
-                int costForThisAction = CalculateActionRuntimeCost(action, action.startSlot, simulatedPlaced);
+                int costForThisAction = CalculateActionRuntimeCost(action, action.startSlot, simulatedPlaced, timeline);
                 totalCostSpent += costForThisAction;
 
                 action.energyCost = costForThisAction; // อัปเดตราคาจ่ายจริงฝังติดโหนดไว้

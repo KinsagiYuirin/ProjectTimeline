@@ -10,7 +10,7 @@ namespace ProjectTimeline.Timeline
         /// <summary>1-based position of the card in its owner's consecutive chain.</summary>
         public int comboChainIndex;
         public CharacterID sourceId;
-        /// <summary>Simulation model (start-of-turn state). May be null in cost previews.</summary>
+        /// <summary>Timeline model; conditions read its start-of-turn state (baselineCharacters). May be null.</summary>
         public TimelineModel model;
     }
 

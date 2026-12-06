@@ -139,6 +139,15 @@ namespace ProjectTimeline.Timeline
             return Vector3.zero;
         }
 
+        /// <summary>Shows a short label (e.g. a boss phase name) above a combatant.</summary>
+        public void Announce(CharacterID who, string label, FloatingTextManager text)
+        {
+            if (text == null || string.IsNullOrEmpty(label)) return;
+            var r = RendererFor(who);
+            Vector3 pos = r != null ? r.transform.position + Vector3.up * 1.4f : Vector3.zero;
+            text.SpawnCustom(pos, label, new Color(1f, 0.35f, 0.9f), 1.3f);
+        }
+
         private SpriteRenderer RendererFor(CharacterID id)
         {
             if (id == CharacterID.Player) return playerSpriteRenderer;

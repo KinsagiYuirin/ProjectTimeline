@@ -77,7 +77,8 @@ namespace ProjectTimeline.Timeline
                     int netCost = presenter.CalculateBlueprintRuntimeCost(
                         draggedCard.CardInstance.blueprint, 
                         slotIndex, 
-                        timeline.playerActions
+                        timeline.playerActions,
+                        timeline
                     );
                     draggedCard.UpdateCostDisplay(netCost);
 

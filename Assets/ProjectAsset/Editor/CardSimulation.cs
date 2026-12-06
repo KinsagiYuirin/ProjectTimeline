@@ -130,7 +130,7 @@ namespace ProjectTimeline.EditorTools
             };
 
             // Cost uses the same chain logic as the game (presenter)
-            result.finalCost = new CardTimelinePresenter().CalculateBlueprintRuntimeCost(card, slot, ownerActions);
+            result.finalCost = new CardTimelinePresenter().CalculateBlueprintRuntimeCost(card, slot, ownerActions, model);
 
             // Rules met
             var ctx = new ConditionContext { comboChainIndex = comboPos, sourceId = owner, model = model };

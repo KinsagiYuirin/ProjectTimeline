@@ -76,5 +76,34 @@ namespace ProjectTimeline.Timeline
 
         [Tooltip("Fallback card pool if no rules match their conditions.")]
         public List<CardDataBlueprint> fallbackCardPool = new List<CardDataBlueprint>();
+
+        [Header("Boss Phases")]
+        [Tooltip("Ordered from highest to lowest HP threshold. Rules/fallback above are the base phase.")]
+        public List<BossPhase> phases = new List<BossPhase>();
+
+        /// <summary>Rules for a phase index (-1 = base). Phases with no rules inherit from the phase before.</summary>
+        public List<AIRule> GetRules(int phaseIndex)
+        {
+            for (int i = Mathf.Min(phaseIndex, phases.Count - 1); i >= 0; i--)
+                if (phases[i] != null && phases[i].rules != null && phases[i].rules.Count > 0) return phases[i].rules;
+            return rules;
+        }
+
+        /// <summary>Fallback pool for a phase index (-1 = base), inheriting like <see cref="GetRules"/>.</summary>
+        public List<CardDataBlueprint> GetFallback(int phaseIndex)
+        {
+            for (int i = Mathf.Min(phaseIndex, phases.Count - 1); i >= 0; i--)
+                if (phases[i] != null && phases[i].fallbackCardPool != null && phases[i].fallbackCardPool.Count > 0) return phases[i].fallbackCardPool;
+            return fallbackCardPool;
+        }
+
+        private void OnValidate()
+        {
+            for (int i = 1; i < phases.Count; i++)
+            {
+                if (phases[i] != null && phases[i - 1] != null && phases[i].enterAtHpRatio > phases[i - 1].enterAtHpRatio)
+                    Debug.LogWarning($"[{name}] Boss phases must be ordered from highest to lowest HP threshold ('{phases[i].phaseName}').", this);
+            }
+        }
     }
 }

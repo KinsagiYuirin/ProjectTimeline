@@ -17,8 +17,16 @@ namespace ProjectTimeline.Timeline
         [Tooltip("The ScriptableObject profile containing behavior rules for this enemy.")]
         private EnemyAIProfileSO aiProfile;
 
+        [Header("Events")]
+        [Tooltip("Raised with the phase name when the boss enters a new phase.")]
+        public UnityEngine.Events.UnityEvent<string> OnPhaseEntered;
+
         private TimelineInspectorBridge timelineBridge;
         private TurnState turnState;
+        private readonly BossPhaseTracker phaseTracker = new BossPhaseTracker();
+
+        /// <summary>-1 = base behaviour, otherwise index into the profile's phases.</summary>
+        public int CurrentPhaseIndex => phaseTracker.CurrentIndex;
 
         [Inject]
         public void Construct(TimelineInspectorBridge timelineBridge, TurnState turnState)
@@ -88,11 +96,14 @@ namespace ProjectTimeline.Timeline
             model.baselineCharacters.TryGetValue(CharacterID.Player, out CharacterData targetData);
             int currentTurn = turnState != null ? turnState.TurnNumber : 1;
 
+            EnterReachedPhases(model, selfData);
+            model.baselineCharacters.TryGetValue(CharacterID.Enemy, out selfData);
+
             Debug.Log($"[EnemyAIController] Evaluating behavior profile '{aiProfile.name}' (Turn: {currentTurn}, Self HP: {(selfData != null ? selfData.currentHp : 0)}, Player HP: {(targetData != null ? targetData.currentHp : 0)})");
 
             // 2. Evaluate Rule Tree sequentially
             bool ruleMatched = false;
-            foreach (var rule in aiProfile.rules)
+            foreach (var rule in aiProfile.GetRules(phaseTracker.CurrentIndex))
             {
                 if (rule == null) continue;
 
@@ -113,6 +124,36 @@ namespace ProjectTimeline.Timeline
             }
 
             timelineBridge.SyncAndRunSimulation();
+        }
+
+        /// <summary>
+        /// Enters every boss phase whose HP threshold is reached and applies its entry buffs to the
+        /// boss's start-of-turn stats (model + the bridge's baseline list, which feeds the next simulation).
+        /// </summary>
+        private void EnterReachedPhases(TimelineModel model, CharacterData boss)
+        {
+            var entered = phaseTracker.Advance(aiProfile, boss);
+            if (entered.Count == 0) return;
+
+            CharacterData persistent = FindBaselineEntry(CharacterID.Enemy);
+            foreach (var phase in entered)
+            {
+                string buffs = phase.ApplyOnEnter(persistent ?? boss);
+                Debug.Log($"[EnemyAIController] Boss enters '{phase.phaseName}'{(buffs.Length > 0 ? $" ({buffs})" : "")}");
+                timelineBridge.Announce(CharacterID.Enemy, phase.phaseName);
+                OnPhaseEntered?.Invoke(phase.phaseName);
+            }
+
+            if (persistent != null) model.baselineCharacters[CharacterID.Enemy] = persistent.Clone();
+        }
+
+        private CharacterData FindBaselineEntry(CharacterID id)
+        {
+            foreach (var c in timelineBridge.baselineCharacters)
+            {
+                if (c != null && Enum.TryParse(c.id, true, out CharacterID parsed) && parsed == id) return c;
+            }
+            return null;
         }
 
         // ─────────────────────────────────────────────────────────────────────
@@ -186,13 +227,14 @@ namespace ProjectTimeline.Timeline
 
         private void ExecuteFallback(TimelineModel model)
         {
-            if (aiProfile.fallbackCardPool == null || aiProfile.fallbackCardPool.Count == 0) return;
+            var fallbackPool = aiProfile.GetFallback(phaseTracker.CurrentIndex);
+            if (fallbackPool == null || fallbackPool.Count == 0) return;
 
             HashSet<int> occupiedSlots = new HashSet<int>();
             // Schedule 2 fallback actions in random slots
             for (int i = 0; i < 2; i++)
             {
-                CardDataBlueprint card = GetRandomCardFromPool(aiProfile.fallbackCardPool);
+                CardDataBlueprint card = GetRandomCardFromPool(fallbackPool);
                 if (card != null)
                 {
                     int slot = ResolveSlot(AIActionDecision.SlotStrategy.RandomEmpty, 0, model.playerActions, occupiedSlots);
