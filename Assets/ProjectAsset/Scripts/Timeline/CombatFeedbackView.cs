@@ -49,6 +49,13 @@ namespace ProjectTimeline.Timeline
                 shake?.ShakeHeavy();
             }
 
+            foreach (var barrier in model.barrierEvents)
+            {
+                if (barrier.slot != slot) continue;
+                Announce(barrier.target, "PHASE BARRIER", text);
+                shake?.ShakeMedium();
+            }
+
             var targets = new List<CharacterID>();
             foreach (var action in actions)
             {

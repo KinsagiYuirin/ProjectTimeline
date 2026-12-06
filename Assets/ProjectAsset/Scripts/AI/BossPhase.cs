@@ -25,6 +25,10 @@ namespace ProjectTimeline.Timeline
         [Range(0f, 1f), Tooltip("Entered when HP / MaxHP is at or below this (0.5 = 50%). Checked when the boss plans its turn.")]
         public float enterAtHpRatio = 0.5f;
 
+        [Tooltip("On: within one turn, damage cannot push HP below this phase's threshold before the phase is entered " +
+                 "(excess is lost), so the phase is always seen. Off: damage may skip past it.")]
+        public bool hpBarrier = true;
+
         [Header("Behaviour (empty = keep the previous phase's)")]
         public List<AIRule> rules = new List<AIRule>();
         public List<CardDataBlueprint> fallbackCardPool = new List<CardDataBlueprint>();
@@ -33,6 +37,9 @@ namespace ProjectTimeline.Timeline
         [Min(0)] public int gainShield;
         [Min(0)] public int heal;
         public List<StatusGrant> selfStatuses = new List<StatusGrant>();
+
+        /// <summary>Largest HP that counts as "reached" for this phase (at least 1). Used for entry and the barrier.</summary>
+        public int ThresholdHp(int maxHp) => Math.Max(1, (int)Math.Floor(enterAtHpRatio * maxHp + 1e-4));
 
         /// <summary>Applies the entry buffs to the boss. Returns a short summary for logs/UI.</summary>
         public string ApplyOnEnter(CharacterData boss)
@@ -70,17 +77,32 @@ namespace ProjectTimeline.Timeline
 
         public void Reset() => CurrentIndex = -1;
 
+        /// <summary>
+        /// HP floor for the coming turn: the threshold HP of the next not-yet-entered phase with a barrier
+        /// (largest HP that still counts as reached, at least 1). 0 = no floor (boss can die).
+        /// </summary>
+        public int NextBarrierHp(EnemyAIProfileSO profile, int maxHp)
+        {
+            if (profile?.phases == null || maxHp <= 0) return 0;
+            for (int i = CurrentIndex + 1; i < profile.phases.Count; i++)
+            {
+                var phase = profile.phases[i];
+                if (phase == null || !phase.hpBarrier) continue;
+                return phase.ThresholdHp(maxHp);
+            }
+            return 0;
+        }
+
         /// <summary>Advances through every phase whose threshold is reached; returns the newly entered phases in order.</summary>
         public List<BossPhase> Advance(EnemyAIProfileSO profile, CharacterData boss)
         {
             var entered = new List<BossPhase>();
             if (profile?.phases == null || boss == null || boss.maxHp <= 0) return entered;
 
-            float ratio = (float)boss.currentHp / boss.maxHp;
             for (int i = CurrentIndex + 1; i < profile.phases.Count; i++)
             {
                 var phase = profile.phases[i];
-                if (phase == null || ratio > phase.enterAtHpRatio) break; // ordered: stop at the first not reached
+                if (phase == null || boss.currentHp > phase.ThresholdHp(boss.maxHp)) break; // ordered: stop at the first not reached
                 CurrentIndex = i;
                 entered.Add(phase);
             }

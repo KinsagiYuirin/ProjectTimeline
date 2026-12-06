@@ -112,6 +112,7 @@ namespace ProjectTimeline.Timeline
 
             EnterReachedPhases(model, selfData);
             model.baselineCharacters.TryGetValue(CharacterID.Enemy, out selfData);
+            model.hpFloors[CharacterID.Enemy] = selfData != null ? phaseTracker.NextBarrierHp(aiProfile, selfData.maxHp) : 0;
 
             Debug.Log($"[EnemyAIController] Evaluating behavior profile '{aiProfile.name}' (Turn: {currentTurn}, Self HP: {(selfData != null ? selfData.currentHp : 0)}, Player HP: {(targetData != null ? targetData.currentHp : 0)})");
 

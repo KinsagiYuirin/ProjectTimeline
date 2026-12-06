@@ -29,3 +29,18 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 23720edbe2b99ba4893772b97cf05d58, type: 2}
   - {fileID: 11400000, guid: 595c5c012bbb9954f94313f96bd1e353, type: 2}
   - {fileID: 11400000, guid: 8e4c135b6826e7d4b82adbf8695016a4, type: 2}
+  basePhaseName: Phase 1
+  phases:
+  - phaseName: 1
+    enterAtHpRatio: 0.1
+    rules:
+    - ruleName: 
+      condition:
+        type: 1
+        thresholdValue: 30
+        statusToCheck: 3
+      decisions: []
+    fallbackCardPool: []
+    gainShield: 20
+    heal: 50
+    selfStatuses: []

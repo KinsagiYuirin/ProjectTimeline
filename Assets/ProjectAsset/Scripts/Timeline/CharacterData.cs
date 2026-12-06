@@ -18,6 +18,11 @@ namespace ProjectTimeline.Timeline
         public int shield;
         public List<StatusEffectInstance> statusEffects = new List<StatusEffectInstance>();
 
+        /// <summary>
+        /// Runtime only: HP cannot drop below this (boss phase barrier). 0 = no floor.
+        /// </summary>
+        [NonSerialized] public int hpFloor;
+
         public CharacterData() { }
 
         public CharacterData(string id, string name, int maxHp, int currentHp, int shield)
@@ -34,7 +39,7 @@ namespace ProjectTimeline.Timeline
         /// </summary>
         public CharacterData Clone()
         {
-            var cloned = new CharacterData(id, name, maxHp, currentHp, shield);
+            var cloned = new CharacterData(id, name, maxHp, currentHp, shield) { hpFloor = hpFloor };
             if (statusEffects != null)
             {
                 foreach (var status in statusEffects)
@@ -62,9 +67,10 @@ namespace ProjectTimeline.Timeline
         /// Applies already-modified damage (no Weak/Vulnerable): shield first, then HP.
         /// Used after Clash, where modifiers were applied before offsetting.
         /// </summary>
-        public void TakeFinalDamage(int amount)
+        /// <returns>HP damage prevented by <see cref="hpFloor"/> (0 when nothing was blocked).</returns>
+        public int TakeFinalDamage(int amount)
         {
-            if (amount <= 0) return;
+            if (amount <= 0) return 0;
 
             if (shield > 0)
             {
@@ -80,7 +86,16 @@ namespace ProjectTimeline.Timeline
                 }
             }
 
-            currentHp = Math.Max(0, currentHp - amount);
+            int floor = Math.Max(0, Math.Min(hpFloor, currentHp)); // never raises HP that is already below the floor
+            int newHp = Math.Max(0, currentHp - amount);
+            int prevented = 0;
+            if (newHp < floor)
+            {
+                prevented = floor - newHp;
+                newHp = floor;
+            }
+            currentHp = newHp;
+            return prevented;
         }
 
         /// <summary>

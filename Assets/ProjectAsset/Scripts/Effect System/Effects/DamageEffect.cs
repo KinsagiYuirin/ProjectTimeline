@@ -33,13 +33,13 @@ namespace ProjectTimeline.Timeline
                 {
                     // Clash already applied Weak/Vulnerable before offsetting
                     dmg = value;
-                    tgt.TakeFinalDamage(dmg);
+                    model.RecordBarrier(slot, targetId, tgt.TakeFinalDamage(dmg), logs);
                 }
                 else
                 {
                     dmg = DamageRules.Modify(src, tgt, value);
                     if (dmg != value) logs.Add($"     * Weak/Vulnerable modify damage: {value} -> {dmg}");
-                    tgt.TakeFinalDamage(dmg);
+                    model.RecordBarrier(slot, targetId, tgt.TakeFinalDamage(dmg), logs);
                 }
 
                 logs.Add($"  -> [DAMAGE EFFECT] {src.name} attacks {tgt.name} for {dmg} dmg. (Shield: {oldShield}->{tgt.shield}, HP: {oldHp}->{tgt.currentHp})");

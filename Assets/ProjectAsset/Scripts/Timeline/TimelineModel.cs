@@ -64,6 +64,27 @@ namespace ProjectTimeline.Timeline
         public int bonusDrawNextTurn = 0;
         public int bonusEnergyNextTurn = 0;
 
+        /// <summary>Per-character HP floor for this turn (boss phase barrier). Set by the enemy AI when it plans.</summary>
+        public Dictionary<CharacterID, int> hpFloors = new Dictionary<CharacterID, int>();
+
+        /// <summary>Slots where a phase barrier blocked damage in the last simulation (for feedback).</summary>
+        public List<BarrierEvent> barrierEvents = new List<BarrierEvent>();
+
+        public struct BarrierEvent
+        {
+            public int slot;
+            public CharacterID target;
+            public int prevented;
+        }
+
+        /// <summary>Called by damage effects when the HP floor absorbed damage.</summary>
+        public void RecordBarrier(int slot, CharacterID target, int prevented, List<string> logs)
+        {
+            if (prevented <= 0) return;
+            barrierEvents.Add(new BarrierEvent { slot = slot, target = target, prevented = prevented });
+            logs?.Add($"     * [PHASE BARRIER] {GetName(target)} cannot drop below {simulatedCharacters[target].hpFloor} HP this turn ({prevented} dmg blocked).");
+        }
+
         // Baseline (start-of-turn) snapshot of combatants
         public Dictionary<CharacterID, CharacterData> baselineCharacters = new Dictionary<CharacterID, CharacterData>();
         
@@ -112,8 +133,11 @@ namespace ProjectTimeline.Timeline
             simulatedCharacters.Clear();
             foreach (var kvp in baselineCharacters)
             {
-                simulatedCharacters[kvp.Key] = kvp.Value.Clone();
+                var sim = kvp.Value.Clone();
+                sim.hpFloor = hpFloors.TryGetValue(kvp.Key, out int floor) ? floor : 0;
+                simulatedCharacters[kvp.Key] = sim;
             }
+            barrierEvents.Clear();
 
             bonusDrawNextTurn = 0;
             bonusEnergyNextTurn = 0;

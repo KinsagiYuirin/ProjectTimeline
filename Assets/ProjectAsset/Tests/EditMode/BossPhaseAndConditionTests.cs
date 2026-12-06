@@ -85,6 +85,75 @@ namespace ProjectTimeline.Tests
         }
 
         [Test]
+        public void Barrier_IsNextBarrierPhaseThreshold_SkippingNonBarrierAndEntered()
+        {
+            var profile = Profile(
+                new BossPhase { enterAtHpRatio = 0.6f, hpBarrier = false },
+                new BossPhase { enterAtHpRatio = 0.3f },
+                new BossPhase { enterAtHpRatio = 0.1f });
+            var tracker = new BossPhaseTracker();
+
+            Assert.AreEqual(30, tracker.NextBarrierHp(profile, 100), "0.6 has no barrier -> next is 0.3");
+            tracker.Advance(profile, Boss(30));
+            Assert.AreEqual(10, tracker.NextBarrierHp(profile, 100));
+            tracker.Advance(profile, Boss(10));
+            Assert.AreEqual(0, tracker.NextBarrierHp(profile, 100), "last phase entered -> boss can die");
+        }
+
+        [Test]
+        public void Barrier_ThresholdHp_MatchesEntry()
+        {
+            var phase = new BossPhase { enterAtHpRatio = 0.3f };
+            var profile = Profile(phase);
+            int floor = phase.ThresholdHp(70);   // 21
+
+            Assert.AreEqual(21, floor);
+            Assert.AreEqual(1, new BossPhaseTracker().Advance(profile, Boss(floor, 70)).Count, "sitting on the barrier enters the phase next turn");
+            Assert.AreEqual(1, new BossPhase { enterAtHpRatio = 0f }.ThresholdHp(70), "never 0 -> boss survives the barrier");
+        }
+
+        [Test]
+        public void Barrier_BlocksLethalDamage_ForTheTurn_AndIsRecorded()
+        {
+            var model = MakeModel(enemyHp: 100);
+            model.hpFloors[CharacterID.Enemy] = 50;
+            AddAction(model, MakeAttack(CharacterID.Player, 1, 40));
+            AddAction(model, MakeAttack(CharacterID.Player, 3, 40));
+
+            model.SimulateUpTo(LastSlot);
+
+            Assert.AreEqual(50, model.simulatedCharacters[CharacterID.Enemy].currentHp);
+            Assert.AreEqual(1, model.barrierEvents.Count);
+            Assert.AreEqual(3, model.barrierEvents[0].slot);
+            Assert.AreEqual(30, model.barrierEvents[0].prevented);
+            Assert.AreEqual(100, model.baselineCharacters[CharacterID.Enemy].currentHp, "baseline untouched");
+        }
+
+        [Test]
+        public void Barrier_AppliesAfterClash_AndToPoison()
+        {
+            var model = MakeModel(enemyHp: 100);
+            model.baselineCharacters[CharacterID.Enemy].currentHp = 55;
+            model.hpFloors[CharacterID.Enemy] = 50;
+            AddStatus(model, CharacterID.Enemy, StatusEffectType.Poison);  // 1/slot
+            AddAction(model, MakeAttack(CharacterID.Player, 0, 30));
+            AddAction(model, MakeAttack(CharacterID.Enemy, 0, 5));         // clash -> 25 gets through
+
+            model.SimulateUpTo(LastSlot);
+
+            Assert.AreEqual(50, model.simulatedCharacters[CharacterID.Enemy].currentHp);
+        }
+
+        [Test]
+        public void NoFloor_BossCanDie()
+        {
+            var model = MakeModel(enemyHp: 10);
+            AddAction(model, MakeAttack(CharacterID.Player, 0, 99));
+            model.SimulateUpTo(LastSlot);
+            Assert.AreEqual(0, model.simulatedCharacters[CharacterID.Enemy].currentHp);
+        }
+
+        [Test]
         public void PhaseNames_AndLabelFormat()
         {
             var profile = Profile(new BossPhase { phaseName = "Enraged", enterAtHpRatio = 0.5f });
