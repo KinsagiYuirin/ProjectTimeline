@@ -154,6 +154,21 @@ namespace ProjectTimeline.Tests
         }
 
         [Test]
+        public void RuleIssues_FlagPercentThreshold_AndEmptyDecisions()
+        {
+            var profile = Profile(new BossPhase
+            {
+                phaseName = "P2",
+                rules = { new AIRule { ruleName = "bad", condition = new AICondition { type = AICondition.ConditionType.SelfHPLessThanOrEqual, thresholdValue = 30 } } }
+            });
+
+            var issues = profile.FindRuleIssues();
+
+            Assert.That(issues, Has.Some.Contains("is a ratio"));
+            Assert.That(issues, Has.Some.Contains("no decisions"));
+        }
+
+        [Test]
         public void PhaseNames_AndLabelFormat()
         {
             var profile = Profile(new BossPhase { phaseName = "Enraged", enterAtHpRatio = 0.5f });

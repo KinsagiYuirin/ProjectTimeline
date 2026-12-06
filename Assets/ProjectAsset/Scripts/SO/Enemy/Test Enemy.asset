@@ -31,16 +31,27 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8e4c135b6826e7d4b82adbf8695016a4, type: 2}
   basePhaseName: Phase 1
   phases:
-  - phaseName: 1
+  - phaseName: Enraged
     enterAtHpRatio: 0.1
+    hpBarrier: 1
     rules:
-    - ruleName: 
+    - ruleName: Rage
       condition:
-        type: 1
-        thresholdValue: 30
-        statusToCheck: 3
-      decisions: []
-    fallbackCardPool: []
+        type: 0
+        thresholdValue: 0
+        statusToCheck: 0
+      decisions:
+      - specificCard: {fileID: 11400000, guid: 8e4c135b6826e7d4b82adbf8695016a4, type: 2}
+        cardPool: []
+        slotStrategy: 2
+        fixedSlotIndex: 0
+      - specificCard: {fileID: 11400000, guid: 69520f7fddf9ef5499f8515bf230ee94, type: 2}
+        cardPool: []
+        slotStrategy: 0
+        fixedSlotIndex: 0
+    fallbackCardPool:
+    - {fileID: 11400000, guid: 8e4c135b6826e7d4b82adbf8695016a4, type: 2}
+    - {fileID: 11400000, guid: 69520f7fddf9ef5499f8515bf230ee94, type: 2}
     gainShield: 20
     heal: 50
     selfStatuses: []

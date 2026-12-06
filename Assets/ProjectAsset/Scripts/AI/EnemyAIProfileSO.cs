@@ -110,6 +110,33 @@ namespace ProjectTimeline.Timeline
                 if (phases[i] != null && phases[i - 1] != null && phases[i].enterAtHpRatio > phases[i - 1].enterAtHpRatio)
                     Debug.LogWarning($"[{name}] Boss phases must be ordered from highest to lowest HP threshold ('{phases[i].phaseName}').", this);
             }
+
+            foreach (var issue in FindRuleIssues()) Debug.LogWarning($"[{name}] {issue}", this);
+        }
+
+        /// <summary>Common setup mistakes: HP thresholds written as percent, rules that schedule nothing.</summary>
+        public List<string> FindRuleIssues()
+        {
+            var issues = new List<string>();
+            CheckRules(rules, basePhaseName, issues);
+            foreach (var phase in phases) if (phase != null) CheckRules(phase.rules, phase.phaseName, issues);
+            return issues;
+        }
+
+        private static void CheckRules(List<AIRule> list, string phaseName, List<string> issues)
+        {
+            if (list == null) return;
+            foreach (var rule in list)
+            {
+                if (rule == null) continue;
+                string label = $"Phase '{phaseName}' rule '{rule.ruleName}'";
+                var type = rule.condition != null ? rule.condition.type : AICondition.ConditionType.Always;
+                bool isHpRatio = type == AICondition.ConditionType.SelfHPLessThanOrEqual || type == AICondition.ConditionType.PlayerHPLessThanOrEqual;
+                if (isHpRatio && rule.condition.thresholdValue > 1f)
+                    issues.Add($"{label}: HP threshold {rule.condition.thresholdValue} is a ratio (0-1), e.g. 0.3 = 30%.");
+                if (rule.decisions == null || rule.decisions.Count == 0)
+                    issues.Add($"{label}: no decisions - when it matches the boss schedules nothing (fallback is not used).");
+            }
         }
     }
 }
