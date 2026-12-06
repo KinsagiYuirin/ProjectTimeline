@@ -329,7 +329,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 0
-  viewManager: {fileID: 1253937902}
 --- !u!114 &317992867
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -875,7 +874,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 3
-  viewManager: {fileID: 1253937902}
 --- !u!114 &512542954
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1119,7 +1117,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 3
-  viewManager: {fileID: 1253937902}
 --- !u!114 &526018598
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1301,7 +1298,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 4
-  viewManager: {fileID: 1253937902}
 --- !u!114 &605144270
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1571,7 +1567,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 2
-  viewManager: {fileID: 1253937902}
 --- !u!114 &671239263
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1740,7 +1735,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 3
-  viewManager: {fileID: 1253937902}
 --- !u!114 &791958932
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1884,7 +1878,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 1
-  viewManager: {fileID: 1253937902}
 --- !u!114 &900843574
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2200,7 +2193,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 0
-  viewManager: {fileID: 1253937902}
 --- !u!114 &937340872
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2307,7 +2299,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 1
-  viewManager: {fileID: 1253937902}
 --- !u!114 &946445264
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2552,7 +2543,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 1
-  viewManager: {fileID: 1253937902}
 --- !u!114 &965067403
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3174,7 +3164,6 @@ MonoBehaviour:
   cardPrefab: {fileID: 2407349969545757044, guid: c12b9296b1600ef49aa6493076561cd2, type: 3}
   handPanel: {fileID: 489803140}
   energyText: {fileID: 425252179}
-  timelineBridge: {fileID: 2132199232}
 --- !u!224 &1253937904
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3360,7 +3349,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 2
-  viewManager: {fileID: 1253937902}
 --- !u!114 &1325508779
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3467,7 +3455,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 1
-  viewManager: {fileID: 1253937902}
 --- !u!114 &1331787015
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3665,7 +3652,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 4
-  viewManager: {fileID: 1253937902}
 --- !u!114 &1420513248
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3946,7 +3932,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 3
-  viewManager: {fileID: 1253937902}
 --- !u!114 &1508577734
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4572,7 +4557,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 2
-  viewManager: {fileID: 1253937902}
 --- !u!114 &1723925843
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4679,7 +4663,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 0
-  viewManager: {fileID: 1253937902}
 --- !u!114 &1803701278
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4786,7 +4769,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 4
-  viewManager: {fileID: 1253937902}
 --- !u!114 &1834379125
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4968,7 +4950,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 4
-  viewManager: {fileID: 1253937902}
 --- !u!114 &1893252020
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5409,7 +5390,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 0
-  viewManager: {fileID: 1253937902}
 --- !u!114 &2052149864
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5718,7 +5698,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TimelineSlotUI
   slotIndex: 2
-  viewManager: {fileID: 1253937902}
 --- !u!114 &2132178439
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5769,6 +5748,7 @@ GameObject:
   - component: {fileID: 2132199232}
   - component: {fileID: 2132199234}
   - component: {fileID: 2132199235}
+  - component: {fileID: 2132199236}
   m_Layer: 0
   m_Name: Game Manager
   m_TagString: Untagged
@@ -5804,38 +5784,41 @@ MonoBehaviour:
   initialTimelineActions: []
   targetScrubSlot: 0
   playheadSlider: {fileID: 1564287706}
-  playerHpText: {fileID: 948146417}
-  playerShieldText: {fileID: 1492280408}
-  playerHpFill: {fileID: 371140504}
-  playerShieldFill: {fileID: 1852945255}
-  enemyHpText: {fileID: 406508327}
-  enemyShieldText: {fileID: 1964853000}
-  enemyHpFill: {fileID: 1573748500}
-  enemyShieldFill: {fileID: 1185277866}
   simulationLogText: {fileID: 928931213}
-  damagePopupPrefab: {fileID: 1627759383889147126, guid: e5790cddf43938f4da47e3c0a9cafba7, type: 3}
-  statusIconPrefab: {fileID: 4230840865489579447, guid: 7535fcce92d8ca149888481270261332, type: 3}
-  playerStatusContainer: {fileID: 1201202933}
-  enemyStatusContainer: {fileID: 768602948}
-  playerSlotVisualizers:
-  - {fileID: 2052149862}
-  - {fileID: 1331787013}
-  - {fileID: 671239261}
-  - {fileID: 512542952}
-  - {fileID: 1893252018}
-  enemySlotVisualizers:
-  - {fileID: 317992865}
-  - {fileID: 946445262}
-  - {fileID: 1723925841}
-  - {fileID: 526018596}
-  - {fileID: 605144268}
-  playerSpriteRenderer: {fileID: 1414498043}
-  enemySpriteRenderer: {fileID: 1020390235}
-  attackFlashColor: {r: 1, g: 0.5, b: 0, a: 1}
-  damageFlashColor: {r: 1, g: 0, b: 0, a: 1}
-  shieldFlashColor: {r: 0, g: 1, b: 1, a: 1}
-  delayFlashColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
-  flashDuration: 0.3
+  hud:
+    playerHpText: {fileID: 948146417}
+    playerShieldText: {fileID: 1492280408}
+    playerHpFill: {fileID: 371140504}
+    playerShieldFill: {fileID: 1852945255}
+    enemyHpText: {fileID: 406508327}
+    enemyShieldText: {fileID: 1964853000}
+    enemyHpFill: {fileID: 1573748500}
+    enemyShieldFill: {fileID: 1185277866}
+    statusIconPrefab: {fileID: 4230840865489579447, guid: 7535fcce92d8ca149888481270261332, type: 3}
+    playerStatusContainer: {fileID: 1201202933}
+    enemyStatusContainer: {fileID: 768602948}
+  slots:
+    playerSlotVisualizers:
+    - {fileID: 2052149862}
+    - {fileID: 1331787013}
+    - {fileID: 671239261}
+    - {fileID: 512542952}
+    - {fileID: 1893252018}
+    enemySlotVisualizers:
+    - {fileID: 317992865}
+    - {fileID: 946445262}
+    - {fileID: 1723925841}
+    - {fileID: 526018596}
+    - {fileID: 605144268}
+  feedback:
+    playerSpriteRenderer: {fileID: 1414498043}
+    enemySpriteRenderer: {fileID: 1020390235}
+    damagePopupPrefab: {fileID: 1627759383889147126, guid: e5790cddf43938f4da47e3c0a9cafba7, type: 3}
+    attackFlashColor: {r: 1, g: 0.5, b: 0, a: 1}
+    damageFlashColor: {r: 1, g: 0, b: 0, a: 1}
+    shieldFlashColor: {r: 0, g: 1, b: 1, a: 1}
+    delayFlashColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+    flashDuration: 0.3
 --- !u!4 &2132199233
 Transform:
   m_ObjectHideFlags: 0
@@ -5863,9 +5846,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 474be763e670e074996acd9a2c902dd9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.TurnManager
-  timelineBridge: {fileID: 2132199232}
-  cardViewManager: {fileID: 1253937902}
-  enemyAI: {fileID: 2132199235}
   playButton: {fileID: 2004900054}
   planningUiGroup: {fileID: 1304985289}
   victoryPanel: {fileID: 2110548815}
@@ -5893,8 +5873,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 52339b612b7b36c4fb65899cb9ec289d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.EnemyAIController
-  timelineBridge: {fileID: 2132199232}
-  turnManager: {fileID: 2132199234}
   aiProfile: {fileID: 11400000, guid: aa1bf890090d0a84aa0bcc18be1d6de4, type: 2}
 --- !u!1 &2136825841
 GameObject:
@@ -5932,6 +5910,21 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: -20, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &2132199236
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2132199231}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c85046681758457eb4b7e34265c0bb78, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ProjectTimeline.Runtime::ProjectTimeline.Timeline.GameLifetimeScope
+  autoRun: 1
+  cameraShake: {fileID: 0}
+  floatingText: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

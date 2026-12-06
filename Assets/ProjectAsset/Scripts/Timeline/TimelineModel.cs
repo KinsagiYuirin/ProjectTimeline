@@ -148,7 +148,7 @@ namespace ProjectTimeline.Timeline
                 {
                     var charId = characterKvp.Key;
                     var charData = characterKvp.Value;
-                    var freeze = charData.statusEffects.Find(s => s.effectType == StatusEffectType.Freeze);
+                    var freeze = ShelvedMechanics.IsShelved(StatusEffectType.Freeze) ? null : charData.statusEffects.Find(s => s.effectType == StatusEffectType.Freeze);
                     if (freeze != null && freeze.duration > 0)
                     {
                         simulationLog.Add($"     * [FROZEN] {charData.name} is Frozen! Shifting all future actions by 1 slot.");
@@ -195,7 +195,7 @@ namespace ProjectTimeline.Timeline
                     if (simulatedCharacters.TryGetValue(action.sourceId, out var srcData))
                     {
                         var stun = srcData.statusEffects.Find(s => s.effectType == StatusEffectType.Stun);
-                        var freeze = srcData.statusEffects.Find(s => s.effectType == StatusEffectType.Freeze);
+                        var freeze = ShelvedMechanics.IsShelved(StatusEffectType.Freeze) ? null : srcData.statusEffects.Find(s => s.effectType == StatusEffectType.Freeze);
                         if ((stun != null && stun.duration > 0) || (freeze != null && freeze.duration > 0))
                         {
                             string reason = stun != null ? "Stunned" : "Frozen";
@@ -259,7 +259,7 @@ namespace ProjectTimeline.Timeline
                 if (simulatedCharacters.TryGetValue(action.sourceId, out var srcData))
                 {
                     var stun = srcData.statusEffects.Find(s => s.effectType == StatusEffectType.Stun);
-                    var freeze = srcData.statusEffects.Find(s => s.effectType == StatusEffectType.Freeze);
+                    var freeze = ShelvedMechanics.IsShelved(StatusEffectType.Freeze) ? null : srcData.statusEffects.Find(s => s.effectType == StatusEffectType.Freeze);
                     if ((stun != null && stun.duration > 0) || (freeze != null && freeze.duration > 0))
                     {
                         string reason = stun != null ? "Stunned" : "Frozen";

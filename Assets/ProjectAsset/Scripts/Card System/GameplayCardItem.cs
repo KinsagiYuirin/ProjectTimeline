@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using TMPro;
 using PrimeTween;
+using VContainer;
 
 namespace ProjectTimeline.Timeline
 {
@@ -52,16 +53,10 @@ namespace ProjectTimeline.Timeline
             }
         }
 
-        private void Start()
+        [Inject]
+        public void Construct(GameplayCardViewManager viewManager)
         {
-            if (viewManager == null)
-            {
-#if UNITY_2023_1_OR_NEWER || UNITY_6000_0_OR_NEWER
-                viewManager = FindFirstObjectByType<GameplayCardViewManager>();
-#else
-                viewManager = FindObjectOfType<GameplayCardViewManager>();
-#endif
-            }
+            this.viewManager = viewManager;
         }
 
         public void Setup(RuntimeCardInstance instance)

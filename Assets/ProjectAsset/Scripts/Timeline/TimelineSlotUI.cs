@@ -1,6 +1,7 @@
 using ProjectTimeline.VisualEffects;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using VContainer;
 
 namespace ProjectTimeline.Timeline
 {
@@ -15,9 +16,6 @@ namespace ProjectTimeline.Timeline
         [Tooltip("The index of this slot on the timeline (0 to 4).")]
         public int slotIndex;
 
-        [Header("View Reference")]
-        [SerializeField]
-        [Tooltip("Reference to the gameplay card view manager driving the deck/hand UI.")]
         private GameplayCardViewManager viewManager;
 
         private TimelineSlotVisualJuice _slotJuice;
@@ -25,16 +23,12 @@ namespace ProjectTimeline.Timeline
         private void Awake()
         {
             _slotJuice = GetComponent<TimelineSlotVisualJuice>();
+        }
 
-            // Auto-discover the view manager in the scene if not explicitly assigned
-            if (viewManager == null)
-            {
-#if UNITY_2023_1_OR_NEWER || UNITY_6000_0_OR_NEWER
-                viewManager = FindFirstObjectByType<GameplayCardViewManager>();
-#else
-                viewManager = FindObjectOfType<GameplayCardViewManager>();
-#endif
-            }
+        [Inject]
+        public void Construct(GameplayCardViewManager viewManager)
+        {
+            this.viewManager = viewManager;
         }
         
         /// <summary>

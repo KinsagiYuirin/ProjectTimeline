@@ -10,26 +10,26 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9a838f6b64a5e1f42ad22fe5a31be941, type: 3}
-  m_Name: NewCardBlueprint 1
+  m_Name: Attack 20
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.CardDataBlueprint
-  cardId: 1
-  cardName: Get Defend!!
-  cardDescription: Add 20 Armor
-  energyCost: 1
-  icon: {fileID: 7178926463091282321, guid: 069ec23099623e24ab1dc4a75b8e187a, type: 3}
+  cardId: 103
+  cardName: Attack
+  cardDescription: Attack 20 Damage
+  energyCost: 0
+  icon: {fileID: 6292415348255532922, guid: 60f4612c448a1664b90ac7134e391ae0, type: 3}
   isRetain: 0
   actionBlueprint:
     id: 
-    sourceId: 0
+    sourceId: 1
     startSlot: 1
     effectiveSlot: 1
     isExclusive: 1
     energyCost: 0
     effects:
     - effect:
-        rid: 3941630564665917446
+        rid: 3941630564665917466
       target:
-        rid: 3941630564665917447
+        rid: 3941630564665917467
       value: 20
       scaleWithRules: 1
     rules: []
@@ -37,9 +37,9 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 3941630564665917446
+    - rid: 3941630564665917466
       type: {class: DamageEffect, ns: ProjectTimeline.Timeline, asm: ProjectTimeline.Runtime}
       data: 
-    - rid: 3941630564665917447
-      type: {class: SelfTarget, ns: ProjectTimeline.Timeline, asm: ProjectTimeline.Runtime}
+    - rid: 3941630564665917467
+      type: {class: OpponentTarget, ns: ProjectTimeline.Timeline, asm: ProjectTimeline.Runtime}
       data: 

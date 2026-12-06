@@ -1,5 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
+using VContainer;
+using VContainer.Unity;
 
 namespace ProjectTimeline.Timeline
 {
@@ -18,6 +20,15 @@ namespace ProjectTimeline.Timeline
         [SerializeField] private GameObject playedCardIconPrefab;
         [SerializeField] private Transform mainActionContainer;
         [SerializeField] private Transform freeActionContainer;
+
+        private IObjectResolver resolver;
+
+        /// <summary>Injected at runtime; null in Edit Mode previews (icons are then spawned without injection).</summary>
+        [Inject]
+        public void Construct(IObjectResolver resolver)
+        {
+            this.resolver = resolver;
+        }
 
         private void Awake()
         {
@@ -57,7 +68,9 @@ namespace ProjectTimeline.Timeline
                 if (action == null) continue;
 
                 Transform parentContainer = action.isExclusive ? mainActionContainer : freeActionContainer;
-                GameObject iconObj = Instantiate(playedCardIconPrefab, parentContainer);
+                GameObject iconObj = resolver != null && Application.isPlaying
+                    ? resolver.Instantiate(playedCardIconPrefab, parentContainer)
+                    : Instantiate(playedCardIconPrefab, parentContainer);
                 PlayedCardIconUI iconUI = iconObj.GetComponent<PlayedCardIconUI>();
                 if (iconUI == null) continue;
 

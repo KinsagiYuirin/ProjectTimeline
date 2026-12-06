@@ -155,7 +155,11 @@ namespace ProjectTimeline.EditorTools
             if (hidden != null) issues.Add($"{label}: uses shelved effect '{EffectName(e.effect)}'");
 
             if (NeedsPositiveValue.Contains(type) && e.value <= 0) issues.Add($"{label}: {EffectName(e.effect)} value is {e.value}");
-            if (e.effect is ApplyStatusEffect s && s.status == null) issues.Add($"{label}: no status asset");
+            if (e.effect is ApplyStatusEffect s)
+            {
+                if (s.status == null) issues.Add($"{label}: no status asset");
+                else if (ShelvedMechanics.IsShelved(s.status.effectType)) issues.Add($"{label}: uses shelved status '{s.status.displayName}'");
+            }
         }
 
         // ── Create / duplicate ──────────────────────────────────────────

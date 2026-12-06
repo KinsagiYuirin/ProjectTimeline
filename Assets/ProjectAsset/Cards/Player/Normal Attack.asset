@@ -10,36 +10,51 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9a838f6b64a5e1f42ad22fe5a31be941, type: 3}
-  m_Name: NewCardBlueprint
+  m_Name: Normal Attack
   m_EditorClassIdentifier: Assembly-CSharp::ProjectTimeline.Timeline.CardDataBlueprint
-  cardId: 3
-  cardName: Go Start
-  cardDescription: Attack 10 Damage
+  cardId: 12
+  cardName: Normal Attack
+  cardDescription: 'Normal Attack
+
+
+    Combo x 1'
   energyCost: 1
-  icon: {fileID: 7178926463091282321, guid: 069ec23099623e24ab1dc4a75b8e187a, type: 3}
+  icon: {fileID: 0}
   isRetain: 0
   actionBlueprint:
     id: 
     sourceId: 0
-    startSlot: 1
-    effectiveSlot: 1
+    startSlot: 0
+    effectiveSlot: 0
     isExclusive: 1
     energyCost: 0
     effects:
     - effect:
-        rid: 3941630564665917460
+        rid: 3941630564665917444
       target:
-        rid: 3941630564665917461
-      value: 10
+        rid: 3941630564665917445
+      value: 2
       scaleWithRules: 1
-    rules: []
+    rules:
+    - condition:
+        rid: 3941630564665917545
+      valueMultiplier: 1
+      valueBonus: 0
+      energyCostDiscount: 0
+      extraEffects: []
+      stopIfMet: 0
+      designNote: 
     cardSpeed: 0
   references:
     version: 2
     RefIds:
-    - rid: 3941630564665917460
+    - rid: 3941630564665917444
       type: {class: DamageEffect, ns: ProjectTimeline.Timeline, asm: ProjectTimeline.Runtime}
       data: 
-    - rid: 3941630564665917461
+    - rid: 3941630564665917445
       type: {class: OpponentTarget, ns: ProjectTimeline.Timeline, asm: ProjectTimeline.Runtime}
       data: 
+    - rid: 3941630564665917545
+      type: {class: ComboCountCondition, ns: ProjectTimeline.Timeline, asm: ProjectTimeline.Runtime}
+      data:
+        requiredComboCount: 1

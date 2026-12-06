@@ -32,6 +32,12 @@ namespace ProjectTimeline.Timeline
         {
             if (status == null) return;
 
+            if (ShelvedMechanics.IsShelved(status.effectType))
+            {
+                logs.Add($"  -> [SHELVED] {status.displayName} is shelved; not applied.");
+                return;
+            }
+
             if (model.simulatedCharacters.TryGetValue(targetId, out CharacterData tgt))
             {
                 int finalIntensity = useEntryValueAsIntensity ? value : intensity;

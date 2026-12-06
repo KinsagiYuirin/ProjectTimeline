@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using VContainer;
 
 namespace ProjectTimeline.Timeline
 {
@@ -11,46 +12,19 @@ namespace ProjectTimeline.Timeline
     /// </summary>
     public class EnemyAIController : MonoBehaviour
     {
-        // ── Inspector References ──────────────────────────────────────────────
-
-        [Header("References")]
-        [SerializeField]
-        [Tooltip("Visual Inspector bridge component managing MVVM loops.")]
-        private TimelineInspectorBridge timelineBridge;
-
-        [SerializeField]
-        [Tooltip("Reference to the TurnManager orchestrator.")]
-        private TurnManager turnManager;
-
         [Header("AI Behavior Setup")]
         [SerializeField]
         [Tooltip("The ScriptableObject profile containing behavior rules for this enemy.")]
         private EnemyAIProfileSO aiProfile;
 
-        // ─────────────────────────────────────────────────────────────────────
-        //  Unity Lifecycle
-        // ─────────────────────────────────────────────────────────────────────
+        private TimelineInspectorBridge timelineBridge;
+        private TurnState turnState;
 
-        private void Awake()
+        [Inject]
+        public void Construct(TimelineInspectorBridge timelineBridge, TurnState turnState)
         {
-            // Auto-discover the bridge reference if not explicitly assigned
-            if (timelineBridge == null)
-            {
-#if UNITY_2023_1_OR_NEWER || UNITY_6000_0_OR_NEWER
-                timelineBridge = FindFirstObjectByType<TimelineInspectorBridge>();
-#else
-                timelineBridge = FindObjectOfType<TimelineInspectorBridge>();
-#endif
-            }
-
-            if (turnManager == null)
-            {
-#if UNITY_2023_1_OR_NEWER || UNITY_6000_0_OR_NEWER
-                turnManager = FindFirstObjectByType<TurnManager>();
-#else
-                turnManager = FindObjectOfType<TurnManager>();
-#endif
-            }
+            this.timelineBridge = timelineBridge;
+            this.turnState = turnState;
         }
 
         // ─────────────────────────────────────────────────────────────────────
@@ -112,7 +86,7 @@ namespace ProjectTimeline.Timeline
             // Gather combatant baseline stats
             model.baselineCharacters.TryGetValue(CharacterID.Enemy, out CharacterData selfData);
             model.baselineCharacters.TryGetValue(CharacterID.Player, out CharacterData targetData);
-            int currentTurn = turnManager != null ? turnManager.CurrentTurnNumber : 1;
+            int currentTurn = turnState != null ? turnState.TurnNumber : 1;
 
             Debug.Log($"[EnemyAIController] Evaluating behavior profile '{aiProfile.name}' (Turn: {currentTurn}, Self HP: {(selfData != null ? selfData.currentHp : 0)}, Player HP: {(targetData != null ? targetData.currentHp : 0)})");
 

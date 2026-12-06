@@ -1,6 +1,8 @@
 using UnityEngine;
 using TMPro;
 using System.Collections.Generic;
+using VContainer;
+using VContainer.Unity;
 
 namespace ProjectTimeline.Timeline
 {
@@ -25,7 +27,9 @@ namespace ProjectTimeline.Timeline
         [SerializeField] private GameObject cardPrefab;
         [SerializeField] private Transform handPanel;
         [SerializeField] private TMP_Text energyText;
-        [SerializeField] private TimelineInspectorBridge timelineBridge;
+
+        private TimelineInspectorBridge timelineBridge;
+        private IObjectResolver resolver;
 
         // Core MVP references
         private CardCollectionModel collection;
@@ -34,6 +38,13 @@ namespace ProjectTimeline.Timeline
         public CardCollectionModel Collection => collection;
         public CardTimelinePresenter Presenter => presenter;
         public TimelineModel TimelineModel => timelineBridge != null && timelineBridge.ViewModel != null ? timelineBridge.ViewModel.Model : null;
+
+        [Inject]
+        public void Construct(TimelineInspectorBridge timelineBridge, IObjectResolver resolver)
+        {
+            this.timelineBridge = timelineBridge;
+            this.resolver = resolver;
+        }
 
         private void Awake()
         {
@@ -114,7 +125,8 @@ namespace ProjectTimeline.Timeline
                 {
                     if (cardPrefab != null)
                     {
-                        GameObject cardObj = Instantiate(cardPrefab, handPanel);
+                        // Spawn through the container so the card gets its dependencies injected
+                        GameObject cardObj = resolver != null ? resolver.Instantiate(cardPrefab, handPanel) : Instantiate(cardPrefab, handPanel);
                         GameplayCardItem newCardItem = cardObj.GetComponent<GameplayCardItem>();
                         if (newCardItem != null)
                         {

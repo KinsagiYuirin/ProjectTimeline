@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using TMPro;
+using VContainer;
 
 namespace ProjectTimeline.Timeline
 {
@@ -33,26 +34,15 @@ namespace ProjectTimeline.Timeline
         /// <summary>True only for player-owned action icons (enemy telegraphs cannot be recalled).</summary>
         private bool isPlayerCard;
 
-        // Cached scene references resolved lazily in Awake
-        private TurnManager turnManager;
+        private TurnState turnState;
         private GameplayCardViewManager viewManager;
 
-        // ─────────────────────────────────────────────────────────────────────
-        //  Unity Lifecycle
-        // ─────────────────────────────────────────────────────────────────────
-
-        private void Awake()
+        /// <summary>Injected when spawned through IObjectResolver.Instantiate (see TimelineSlotVisualizer).</summary>
+        [Inject]
+        public void Construct(TurnState turnState, GameplayCardViewManager viewManager)
         {
-            // Resolve scene singletons once at spawn time.
-            // These lookups are acceptable here because PlayedCardIconUI is
-            // instantiated at runtime (not in Awake of a persistent object).
-#if UNITY_2023_1_OR_NEWER || UNITY_6000_0_OR_NEWER
-            turnManager = FindFirstObjectByType<TurnManager>();
-            viewManager = FindFirstObjectByType<GameplayCardViewManager>();
-#else
-            turnManager = FindObjectOfType<TurnManager>();
-            viewManager = FindObjectOfType<GameplayCardViewManager>();
-#endif
+            this.turnState = turnState;
+            this.viewManager = viewManager;
         }
 
         // ─────────────────────────────────────────────────────────────────────
@@ -119,15 +109,15 @@ namespace ProjectTimeline.Timeline
             if (!isPlayerCard) return;
 
             // Guard: refuse if the game is not in Planning phase
-            if (turnManager == null)
+            if (turnState == null)
             {
                 Debug.LogWarning("[PlayedCardIconUI] TurnManager not found in scene. Cannot validate phase.");
                 return;
             }
 
-            if (turnManager.CurrentPhase != TurnPhase.Planning)
+            if (turnState.Phase != TurnPhase.Planning)
             {
-                Debug.Log($"[PlayedCardIconUI] Recall ignored – current phase is '{turnManager.CurrentPhase}' (must be Planning).");
+                Debug.Log($"[PlayedCardIconUI] Recall ignored – current phase is '{turnState.Phase}' (must be Planning).");
                 return;
             }
 
@@ -156,7 +146,7 @@ namespace ProjectTimeline.Timeline
 
         public void OnPointerEnter(PointerEventData eventData)
         {
-            if (isPlayerCard && turnManager != null && turnManager.CurrentPhase == TurnPhase.Planning)
+            if (isPlayerCard && turnState != null && turnState.Phase == TurnPhase.Planning)
             {
                 SetHighlight(true);
             }

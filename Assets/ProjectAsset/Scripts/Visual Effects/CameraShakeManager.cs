@@ -5,12 +5,10 @@ namespace ProjectTimeline.VisualEffects
 {
     /// <summary>
     /// Manager responsible for camera shake / screen juice during impact events, clashes, and critical hits.
-    /// Safely captures initial camera position to prevent drifting.
+    /// Safely captures initial camera position to prevent drifting. Provided by GameLifetimeScope.
     /// </summary>
     public class CameraShakeManager : MonoBehaviour
     {
-        public static CameraShakeManager Instance { get; private set; }
-
         [Header("Target Camera")]
         [SerializeField] private Camera targetCamera;
 
@@ -19,16 +17,6 @@ namespace ProjectTimeline.VisualEffects
 
         private void Awake()
         {
-            if (Instance == null)
-            {
-                Instance = this;
-            }
-            else if (Instance != this)
-            {
-                Destroy(gameObject);
-                return;
-            }
-
             if (targetCamera == null)
             {
                 targetCamera = Camera.main;
@@ -47,30 +35,6 @@ namespace ProjectTimeline.VisualEffects
             {
                 targetCamera.transform.localPosition = _initialPosition;
             }
-
-            if (Instance == this)
-            {
-                Instance = null;
-            }
-        }
-
-        private static CameraShakeManager GetOrCreateInstance()
-        {
-            if (Instance != null) return Instance;
-
-#if UNITY_2023_1_OR_NEWER || UNITY_6000_0_OR_NEWER
-            Instance = FindFirstObjectByType<CameraShakeManager>();
-#else
-            Instance = FindObjectOfType<CameraShakeManager>();
-#endif
-
-            if (Instance == null)
-            {
-                GameObject host = new GameObject("[CameraShakeManager_AutoCreated]");
-                Instance = host.AddComponent<CameraShakeManager>();
-            }
-
-            return Instance;
         }
 
         // ─────────────────────────────────────────────────────────────────────
@@ -80,33 +44,33 @@ namespace ProjectTimeline.VisualEffects
         /// <summary>
         /// Light camera shake for normal attacks or shield hits.
         /// </summary>
-        public static void ShakeLight(float duration = 0.15f, float strength = 0.12f, int vibrato = 12)
+        public void ShakeLight(float duration = 0.15f, float strength = 0.12f, int vibrato = 12)
         {
-            GetOrCreateInstance().TriggerShake(duration, strength, vibrato, 90f);
+            TriggerShake(duration, strength, vibrato, 90f);
         }
 
         /// <summary>
         /// Medium camera shake for heavier attacks or combo hits.
         /// </summary>
-        public static void ShakeMedium(float duration = 0.22f, float strength = 0.25f, int vibrato = 16)
+        public void ShakeMedium(float duration = 0.22f, float strength = 0.25f, int vibrato = 16)
         {
-            GetOrCreateInstance().TriggerShake(duration, strength, vibrato, 90f);
+            TriggerShake(duration, strength, vibrato, 90f);
         }
 
         /// <summary>
         /// Heavy camera shake for Clash resolutions and lethal blows.
         /// </summary>
-        public static void ShakeHeavy(float duration = 0.35f, float strength = 0.45f, int vibrato = 22)
+        public void ShakeHeavy(float duration = 0.35f, float strength = 0.45f, int vibrato = 22)
         {
-            GetOrCreateInstance().TriggerShake(duration, strength, vibrato, 90f);
+            TriggerShake(duration, strength, vibrato, 90f);
         }
 
         /// <summary>
         /// Custom parameterized shake.
         /// </summary>
-        public static void ShakeCustom(float duration, float strength, int vibrato = 15, float randomness = 90f)
+        public void ShakeCustom(float duration, float strength, int vibrato = 15, float randomness = 90f)
         {
-            GetOrCreateInstance().TriggerShake(duration, strength, vibrato, randomness);
+            TriggerShake(duration, strength, vibrato, randomness);
         }
 
         // ─────────────────────────────────────────────────────────────────────
